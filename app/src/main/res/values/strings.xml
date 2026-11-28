@@ -84,6 +84,11 @@
     <string name="audio_section_shopping">Tienda</string>
     <string name="audio_section_pinging">Señales</string>
     <string name="audio_section_general">General</string>
+    <string name="audio_section_abilities">Habilidades</string>
+    <string name="audio_section_death_respawn">Muerte y reaparición</string>
+    <string name="audio_section_taunt_joke">Provocaciones y bromas</string>
+    <string name="audio_section_interactions">Interacciones</string>
+    <string name="audio_section_other">Otros</string>
     <string name="audio_form_original">Original</string>
     <string name="audio_form_old">Variante antigua</string>
     <string name="audio_form_chosen">Elegida</string>
@@ -91,6 +96,7 @@
     <string name="audio_form_indie">Indie</string>
     <string name="audio_form_rising_star">Estrella en ascenso</string>
     <string name="audio_form_superstar">Superestrella</string>
+    <string name="audio_form_number">Forma %1$s</string>
     <string name="audio_loading">Cargando audios…</string>
     <string name="audio_error">No se pudieron cargar los audios. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="audio_empty">No hay audios disponibles para este campeón.</string>

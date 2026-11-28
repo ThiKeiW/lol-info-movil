@@ -84,6 +84,11 @@
     <string name="audio_section_shopping">Shopping</string>
     <string name="audio_section_pinging">Pinging</string>
     <string name="audio_section_general">General</string>
+    <string name="audio_section_abilities">Abilities</string>
+    <string name="audio_section_death_respawn">Death &amp; Respawn</string>
+    <string name="audio_section_taunt_joke">Taunts &amp; Jokes</string>
+    <string name="audio_section_interactions">Interactions</string>
+    <string name="audio_section_other">Other</string>
     <string name="audio_form_original">Original</string>
     <string name="audio_form_old">Old variant</string>
     <string name="audio_form_chosen">Chosen</string>
@@ -91,6 +96,7 @@
     <string name="audio_form_indie">Indie</string>
     <string name="audio_form_rising_star">Rising Star</string>
     <string name="audio_form_superstar">Superstar</string>
+    <string name="audio_form_number">Form %1$s</string>
     <string name="audio_loading">Loading audio?</string>
     <string name="audio_error">Could not load audio. Check your connection and try again.</string>
     <string name="audio_empty">No audio available for this champion.</string>

@@ -56,6 +56,12 @@ skin favorita por campeón.
 - VO por skin/base desde [lolsound.com](https://lolsound.com/) (tercero no oficial), en inglés o español latino según idioma de la app.
 - Si una skin no tiene voces propias, se muestra estado vacío; los audios que fallen al reproducir se omiten automáticamente.
 - Reproductor en bottom sheet (MediaPlayer streaming) con play/pausa, anterior/siguiente, seek, secciones y atribución.
+- **Etiquetas localizadas**: en español latino se traducen los eventos (`Death` → `Muerte`,
+  `Move First` → `Primer movimiento`, etc.) y se resuelven las referencias a campeón/skin de
+  `First Encounter`, `Kill` y `Move First Ally/Enemy` usando el nombre completo de la skin
+  (`First Encounter Jinx Skin38` → `Primer encuentro Jinx Michi Guerrera`). En inglés se conserva
+  el texto original, pero también se reemplaza la referencia por el nombre completo de la skin.
+  Las etiquetas de habilidades (`Q/W/E/R`, `Spell`, `cast`, `hit/miss`) se dejan intactas.
 
 ## Fuentes de datos
 

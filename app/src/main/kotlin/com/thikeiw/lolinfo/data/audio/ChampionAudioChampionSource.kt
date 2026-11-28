@@ -17,6 +17,8 @@ data class ChampionAudioChampion(
 interface ChampionAudioChampionSource {
   suspend fun champion(id: String): ChampionAudioChampion?
 
+  suspend fun champions(): List<ChampionAudioChampion>
+
   suspend fun skins(championId: String): List<Skin>
 }
 
@@ -25,6 +27,16 @@ class DefaultChampionAudioChampionSource @Inject constructor(private val dao: Ca
   ChampionAudioChampionSource {
   override suspend fun champion(id: String): ChampionAudioChampion? =
     dao.getChampion(id)?.let { entity ->
+      ChampionAudioChampion(
+        id = entity.id,
+        key = entity.key,
+        name = entity.name,
+        version = entity.version,
+      )
+    }
+
+  override suspend fun champions(): List<ChampionAudioChampion> =
+    dao.observeChampions().first().map { entity ->
       ChampionAudioChampion(
         id = entity.id,
         key = entity.key,

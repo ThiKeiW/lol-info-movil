@@ -35,4 +35,6 @@ data class LolSoundLineDto(
   val label: String = "",
   val category: String = "",
   val url: String = "",
+  val referenceCode: String? = null,
+  val referenceIconUrl: String? = null,
 )

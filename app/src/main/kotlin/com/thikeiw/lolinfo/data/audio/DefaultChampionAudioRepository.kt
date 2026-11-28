@@ -1,4 +1,4 @@
-﻿package com.thikeiw.lolinfo.data.audio
+package com.thikeiw.lolinfo.data.audio
 
 import com.thikeiw.lolinfo.data.local.CatalogLocales
 import com.thikeiw.lolinfo.data.remote.LolSoundAudioService
@@ -19,6 +19,7 @@ class DefaultChampionAudioRepository @Inject constructor(
   private val source: ChampionAudioChampionSource,
   private val localeSource: ChampionAudioLocaleSource,
   private val builder: LolSoundAudioCatalogBuilder,
+  private val labelLocalizer: AudioLabelLocalizer,
 ) : ChampionAudioRepository {
 
   private val catalogCache: MutableMap<String, ChampionAudioCatalog> =
@@ -90,6 +91,7 @@ class DefaultChampionAudioRepository @Inject constructor(
   override fun clearMemory() {
     catalogCache.clear()
     detailCache.clear()
+    labelLocalizer.clear()
   }
 
   private suspend fun fetchLines(championCode: String, skinCode: String, locale: String): List<LolSoundMappedLine> =
@@ -104,7 +106,7 @@ class DefaultChampionAudioRepository @Inject constructor(
         LolSoundMappedLine(
           id = dto.id,
           name = rawName,
-          label = label,
+          label = labelLocalizer.localize(dto, display, locale),
           section = normalizeSection(dto.category),
           url = url,
         )
@@ -117,7 +119,7 @@ class DefaultChampionAudioRepository @Inject constructor(
   private suspend fun resolveChampionDetail(championId: String, championName: String): LolSoundChampionDetailDto {
     val key = championId.lowercase()
     detailCache[key]?.let { return it }
-    val candidates = championCodes(championId, championName)
+    val candidates = championCodeCandidates(championId, championName)
     for (code in candidates) {
       try {
         val detail = service.champion(code)
@@ -128,10 +130,10 @@ class DefaultChampionAudioRepository @Inject constructor(
       }
     }
     val all = try { service.champions() } catch (error: Exception) { if (error is CancellationException) throw error; emptyList() }
-    val normalizedId = normalize(championId)
-    val normalizedName = normalize(championName)
+    val normalizedId = normalizeChampionKey(championId)
+    val normalizedName = normalizeChampionKey(championName)
     val match =
-      all.firstOrNull { normalize(it.code) == normalizedId || normalize(it.name) == normalizedName || normalize(it.alias.orEmpty()) == normalizedName }
+      all.firstOrNull { normalizeChampionKey(it.code) == normalizedId || normalizeChampionKey(it.name) == normalizedName || normalizeChampionKey(it.alias.orEmpty()) == normalizedName }
     if (match != null) {
       val detail = service.champion(match.code)
       detailCache[key] = detail
@@ -139,35 +141,6 @@ class DefaultChampionAudioRepository @Inject constructor(
     }
     error("LolSound champion not found: $championId")
   }
-
-  private fun championCodes(championId: String, championName: String): List<String> =
-    buildList {
-      add(championId.lowercase())
-      add(normalize(championName))
-      when (championId) {
-        "MonkeyKing" -> add("wukong")
-        "Nunu" -> add("nunu")
-        "Renata" -> add("renata")
-        "DrMundo" -> add("drmundo")
-        "JarvanIV" -> add("jarvaniv")
-        "MasterYi" -> add("masteryi")
-        "MissFortune" -> add("missfortune")
-        "TahmKench" -> add("tahmkench")
-        "TwistedFate" -> add("twistedfate")
-        "XinZhao" -> add("xinzhao")
-        "AurelionSol" -> add("aurelionsol")
-        "LeeSin" -> add("leesin")
-        "KSante" -> add("ksante")
-        "Kaisa" -> add("kaisa")
-        "Khazix" -> add("khazix")
-        "Chogath" -> add("chogath")
-        "KogMaw" -> add("kogmaw")
-        "RekSai" -> add("reksai")
-        "Velkoz" -> add("velkoz")
-        "Belveth" -> add("belveth")
-        "LeBlanc" -> add("leblanc")
-      }
-    }.map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct()
 
   private fun resolveSkinsForNum(skins: List<LolSoundSkinDto>, skinNum: Int): List<LolSoundSkinDto> {
     if (skinNum == 0) return skins.filter { it.isBaseSkin || it.skinNum == 0 }.take(1)
@@ -222,6 +195,4 @@ class DefaultChampionAudioRepository @Inject constructor(
       else -> value
     }
   }
-
-  private fun normalize(value: String): String = value.lowercase().replace(Regex("[^a-z0-9]"), "")
 }

@@ -5,6 +5,7 @@ import com.thikeiw.lolinfo.data.remote.dto.LolSoundChampionDetailDto
 import com.thikeiw.lolinfo.data.remote.dto.LolSoundChampionDto
 import com.thikeiw.lolinfo.data.remote.dto.LolSoundLineDto
 import com.thikeiw.lolinfo.data.remote.dto.LolSoundSkinDto
+import com.thikeiw.lolinfo.domain.model.ChampionAudioCatalog
 import com.thikeiw.lolinfo.domain.model.Skin
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ class DefaultChampionAudioRepositoryTest {
   @Test
   fun `loads base and selected skin separately`() = runTest {
     val service = FakeLolSoundService()
-    val repo = DefaultChampionAudioRepository(service, FakeChampionSource(), FakeLocaleSource("es_MX"), LolSoundAudioCatalogBuilder())
+    val repo = repo(service)
 
     val result = repo.load("Akali", 61)
 
@@ -31,13 +32,146 @@ class DefaultChampionAudioRepositoryTest {
   @Test
   fun `skin without own lines does not fall back to base group`() = runTest {
     val service = FakeLolSoundService(skinLines = emptyList())
-    val repo = DefaultChampionAudioRepository(service, FakeChampionSource(), FakeLocaleSource("en_US"), LolSoundAudioCatalogBuilder())
+    val repo = repo(service, locale = "en_US")
 
     val catalog = repo.load("Akali", 61).getOrThrow()
 
     assertTrue(catalog.groups.containsKey(0))
     assertFalse(catalog.groups.containsKey(61))
   }
+
+  @Test
+  fun `localizes first encounter with full skin name in es_MX`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "s.m4a",
+          label = "First Encounter Akali Skin61",
+          category = "Interactions",
+          url = "https://lolsound.com/s.m4a",
+          referenceCode = "akali",
+        ),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals("Primer encuentro Star Guardian Akali", catalog.transcripts(61).single())
+  }
+
+  @Test
+  fun `localizes kill label with full skin name in es_MX`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "s.m4a",
+          label = "Kill Akali Skin61",
+          category = "Kills and Objectives",
+          url = "https://lolsound.com/s.m4a",
+          referenceCode = "akali",
+        ),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals("Baja a Star Guardian Akali", catalog.transcripts(61).single())
+  }
+
+  @Test
+  fun `translates generic event labels but keeps abilities untouched`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "a.m4a", "Death", "Death / Respawn", "https://lolsound.com/a.m4a"),
+        LolSoundLineDto(3, "b.m4a", "Attack General", "Attack", "https://lolsound.com/b.m4a"),
+        LolSoundLineDto(4, "c.m4a", "Basic Attack2 cast", "Attack", "https://lolsound.com/c.m4a"),
+        LolSoundLineDto(5, "d.m4a", "Kill W", "Kills and Objectives", "https://lolsound.com/d.m4a"),
+        LolSoundLineDto(6, "e.m4a", "Akali QCast cast", "Abilities", "https://lolsound.com/e.m4a"),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("Muerte", "Ataque general", "Ataque básico 2", "Kill W", "Akali QCast cast"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `resolves first movement ally skin in es_MX`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "s.m4a",
+          label = "Move First Ally Akali Skin61",
+          category = "Movement",
+          url = "https://lolsound.com/s.m4a",
+          referenceCode = "akali",
+        ),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals("Primer movimiento aliado Star Guardian Akali", catalog.transcripts(61).single())
+  }
+
+  @Test
+  fun `resolves skin references in english but keeps event wording`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "s.m4a",
+          label = "First Encounter Akali Skin61",
+          category = "Interactions",
+          url = "https://lolsound.com/s.m4a",
+          referenceCode = "akali",
+        ),
+        LolSoundLineDto(
+          id = 3,
+          name = "m.m4a",
+          label = "Move First Ally Akali Skin61",
+          category = "Movement",
+          url = "https://lolsound.com/m.m4a",
+          referenceCode = "akali",
+        ),
+        LolSoundLineDto(4, "d.m4a", "Death", "Death / Respawn", "https://lolsound.com/d.m4a"),
+      ),
+    )
+    val repo = repo(service, locale = "en_US")
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("First Encounter Star Guardian Akali", "Move First Ally Star Guardian Akali", "Death"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  private fun repo(
+    service: LolSoundAudioService,
+    source: ChampionAudioChampionSource = FakeChampionSource(),
+    locale: String = "es_MX",
+  ): DefaultChampionAudioRepository =
+    DefaultChampionAudioRepository(
+      service,
+      source,
+      FakeLocaleSource(locale),
+      LolSoundAudioCatalogBuilder(),
+      AudioLabelLocalizer(source),
+    )
+
+  private fun ChampionAudioCatalog.transcripts(skinNum: Int): List<String> =
+    groups.getValue(skinNum).forms.flatMap { it.sections }.flatMap { it.lines }.mapNotNull { it.transcript }
 
   private class FakeLolSoundService(val skinLines: List<LolSoundLineDto> = listOf(LolSoundLineDto(2, "s.m4a", "Skin", "Attack", "https://lolsound.com/s.m4a"))) : LolSoundAudioService {
     val requestedSkins = mutableListOf<String>()
@@ -53,6 +187,7 @@ class DefaultChampionAudioRepositoryTest {
 
   private class FakeChampionSource : ChampionAudioChampionSource {
     override suspend fun champion(id: String) = ChampionAudioChampion(id, 84, "Akali", "15.1.1")
+    override suspend fun champions() = listOf(ChampionAudioChampion("Akali", 84, "Akali", "15.1.1"))
     override suspend fun skins(championId: String) = listOf(Skin(id=84000, championId="Akali", num=0, name="Akali", rarity="kNoRarity", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"), Skin(id=84061, championId="Akali", num=61, name="Star Guardian Akali", rarity="kEpic", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"))
   }
 

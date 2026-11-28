@@ -264,7 +264,7 @@ private fun AudioLineRow(line: AudioLine, isCurrent: Boolean, onPlay: () -> Unit
         )
         val subtitle =
           if (line.isLocalized) stringResource(R.string.audio_localized_badge)
-          else line.formLabel ?: ""
+          else line.formLabel?.let { localizedAudioForm(it) }.orEmpty()
         if (subtitle.isNotBlank()) {
           Text(
             text = subtitle,
@@ -345,7 +345,11 @@ private fun localizedAudioForm(label: String?): String =
     "indie" -> stringResource(R.string.audio_form_indie)
     "rising star" -> stringResource(R.string.audio_form_rising_star)
     "superstar" -> stringResource(R.string.audio_form_superstar)
-    else -> label
+    else -> {
+      val text = label.orEmpty().trim()
+      val number = AUDIO_FORM_NUMBER.matchEntire(text)?.groupValues?.get(1)
+      if (number != null) stringResource(R.string.audio_form_number, number) else text
+    }
   }
 
 @Composable
@@ -367,9 +371,14 @@ private fun localizedAudioSection(title: String): String =
     "basic attacking" -> stringResource(R.string.audio_section_basic_attacking)
     "attacking" -> stringResource(R.string.audio_section_attacking)
     "ability casting" -> stringResource(R.string.audio_section_ability_casting)
+    "abilities" -> stringResource(R.string.audio_section_abilities)
     "kills and objectives" -> stringResource(R.string.audio_section_kills_objectives)
     "other gameplay" -> stringResource(R.string.audio_section_other_gameplay)
     "death" -> stringResource(R.string.audio_section_death)
+    "death / respawn" -> stringResource(R.string.audio_section_death_respawn)
+    "taunt / joke" -> stringResource(R.string.audio_section_taunt_joke)
+    "interactions" -> stringResource(R.string.audio_section_interactions)
+    "other" -> stringResource(R.string.audio_section_other)
     "game start" -> stringResource(R.string.audio_section_game_start)
     "game end" -> stringResource(R.string.audio_section_game_end)
     "recall" -> stringResource(R.string.audio_section_recall)
@@ -379,6 +388,8 @@ private fun localizedAudioSection(title: String): String =
     "general" -> stringResource(R.string.audio_section_general)
     else -> title
   }
+
+private val AUDIO_FORM_NUMBER = Regex("^form\\s+(.+)$", RegexOption.IGNORE_CASE)
 
 private fun formatTime(ms: Long): String {
   val totalSeconds = (ms / 1000).coerceAtLeast(0)
