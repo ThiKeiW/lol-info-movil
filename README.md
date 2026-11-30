@@ -50,7 +50,7 @@ skin favorita por campeón.
 - Estado: `assembleDebug testDebugUnitTest` en verde y verificado en dispositivo físico
   (sesión anónima, vinculación con Google y sincronización).
 
-**Audios de voz** - reproducción por skin y voz base:
+**Fase 4 completada** — audios de campeones y skins:
 
 - Botón de audio en cada SkinCard y acción de voz base en la cabecera del detalle.
 - VO por skin/base desde [lolsound.com](https://lolsound.com/) (tercero no oficial), en inglés o español latino según idioma de la app.
@@ -87,6 +87,7 @@ interfaz de la app usa `values/` (español MX) y `values-en/`; el idioma se apli
 2. ✅ Fase 1: catálogo local (Room) + listado y detalle de campeones/skins + video in-app + idioma
 3. ✅ Fase 2: colección personal (favoritas/en posesión) + filtros y búsqueda de skins
 4. ✅ Fase 3: Firebase (auth anónima/Google, Firestore), marcas por cuenta y sincronización
-5. Fase 4: historial de tienda y predicciones por temática
-6. Fase 5: estadísticas y gráficas (Vico)
-7. Fase 6: pulido, accesibilidad y tests
+5. ✅ Fase 4: audios de campeones y skins (lolsound) y etiquetas localizadas
+6. Fase 5: historial de tienda y predicciones por temática
+7. Fase 6: estadísticas y gráficas (Vico)
+8. Fase 7: pulido, accesibilidad y tests
