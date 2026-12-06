@@ -127,6 +127,10 @@ dependencies {
   implementation(libs.coil.compose)
   implementation(libs.coil.network.okhttp)
 
+  // Charts
+  implementation(libs.vico.compose)
+  implementation(libs.vico.compose.m3)
+
   // Firebase (Auth + Firestore)
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.auth)

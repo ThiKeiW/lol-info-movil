@@ -1,8 +1,8 @@
 # LoL SkinScope
 
 App Android (Kotlin + Jetpack Compose) para consultar skins de League of Legends: catálogo,
-skins que posees, última disponibilidad en tienda, predicciones por temática y estadísticas de
-skin favorita por campeón.
+skins que posees, audios de campeones, estadísticas locales de la colección y sincronización de
+marcas entre dispositivos.
 
 ## Estado
 
@@ -45,8 +45,8 @@ skin favorita por campeón.
   (`uid = "legacy"`).
 - **Sincronización con Firestore** (`users/{uid}/skinFlags/{skinId}`) con persistencia offline: el
   merge usa un reloj lógico (Lamport `revision` + `updatedBy`), sin depender del reloj del equipo.
-- **Pantalla «Cuenta y sincronización»** (icono de perfil en Campeones): estado de sesión, vincular
-  Google, cerrar sesión, sincronizar ahora y último sync.
+- **Pantalla «Cuenta y sincronización»** (hoy pestaña Perfil de la barra inferior): estado de sesión,
+  vincular Google, cerrar sesión, sincronizar ahora y último sync.
 - Estado: `assembleDebug testDebugUnitTest` en verde y verificado en dispositivo físico
   (sesión anónima, vinculación con Google y sincronización).
 
@@ -63,6 +63,20 @@ skin favorita por campeón.
   el texto original, pero también se reemplaza la referencia por el nombre completo de la skin.
   Las etiquetas de habilidades (`Q/W/E/R`, `Spell`, `cast`, `hit/miss`) se dejan intactas.
 
+**Fase 6 completada** — estadísticas locales de la colección:
+
+- **Barra inferior fija** en la pantalla principal: Estadísticas | Inicio | Perfil, con el estado de
+  cada pestaña conservado al cambiar y el botón atrás del sistema volviendo a Inicio.
+- **Perfil** reutiliza la pantalla de cuenta (sesión, Google, sync) ahora como pestaña, sin botón
+  de volver; el icono de cuenta se retiró de la barra superior de Campeones.
+- **Resumen**: skins poseídas, campeones con al menos una skin poseída, completitud global y valor
+  estimado en RP / Esencia Mítica (solo skins no base).
+- **Gráficas con [Vico](https://github.com/patrykandpatrick/vico) 3.3.1**: distribución por rareza
+  (épica, legendaria, mítica, trascendente, definitiva, etc.), dona de cobertura de campeones con
+  filtros por rol y top 5 campeones por skins poseídas, con las etiquetas completas.
+- Agregación pura y testeada en `ui/stats/CollectionStats.kt` (`CollectionStatsTest`) más
+  `StatsViewModelTest`; build, tests y `lintDebug` en verde.
+
 ## Fuentes de datos
 
 - [lolsound.com](https://lolsound.com/): voces de campeones/skins (tercero no oficial). Audio © Riot Games.
@@ -71,7 +85,8 @@ skin favorita por campeón.
   (Fase 2) y se guardan localmente en Room (`skin_flags`).
 - Cloud Firestore: marcas por usuario en `users/{uid}/skinFlags`, con reglas en `firestore.rules`
   y caché offline por defecto. La fusión usa reloj lógico (Lamport), no la hora del dispositivo.
-- El historial de disponibilidad no tiene API oficial: se estimará con snapshots periódicos.
+- El historial de disponibilidad en tienda y las predicciones por temática se descartaron (Fase 5
+  cancelada): no hay API oficial ni fuente comunitaria estable; las estadísticas son locales.
 
 ## Detalle técnico del idioma
 
@@ -88,6 +103,6 @@ interfaz de la app usa `values/` (español MX) y `values-en/`; el idioma se apli
 3. ✅ Fase 2: colección personal (favoritas/en posesión) + filtros y búsqueda de skins
 4. ✅ Fase 3: Firebase (auth anónima/Google, Firestore), marcas por cuenta y sincronización
 5. ✅ Fase 4: audios de campeones y skins (lolsound) y etiquetas localizadas
-6. Fase 5: historial de tienda y predicciones por temática
-7. Fase 6: estadísticas y gráficas (Vico)
+6. ❌ Fase 5: historial de tienda y predicciones por temática — cancelada (sin fuente fiable)
+7. ✅ Fase 6: estadísticas locales de la colección y gráficas (Vico)
 8. Fase 7: pulido, accesibilidad y tests

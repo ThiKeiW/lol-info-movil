@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Sync
@@ -21,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -57,24 +55,28 @@ import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
 
+@Composable
+fun ProfileScreen(viewModel: AccountViewModel = hiltViewModel()) {
+  AccountContent(viewModel = viewModel)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountScreen(
-  onBack: () -> Unit,
-  viewModel: AccountViewModel = hiltViewModel(),
-) {
+internal fun AccountContent(viewModel: AccountViewModel) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val snackbarHostState = remember { SnackbarHostState() }
   val googleConfigured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+  val googleNotConfigured = stringResource(R.string.account_google_not_configured)
+  val genericError = stringResource(R.string.account_error)
+  val messageRes = uiState.message?.toRes()
+  val message = if (messageRes != null) stringResource(messageRes) else null
 
   val onGoogle: () -> Unit = {
     when {
       !googleConfigured ->
-        scope.launch {
-          snackbarHostState.showSnackbar(context.getString(R.string.account_google_not_configured))
-        }
+        scope.launch { snackbarHostState.showSnackbar(googleNotConfigured) }
       else ->
         scope.launch {
           runCatching { requestGoogleIdToken(context) }
@@ -83,34 +85,20 @@ fun AccountScreen(
               else viewModel.signInWithGoogle(token)
             }
             .onFailure { error ->
-              snackbarHostState.showSnackbar(
-                error.message ?: context.getString(R.string.account_error)
-              )
+              snackbarHostState.showSnackbar(error.message ?: genericError)
             }
         }
     }
   }
 
-  LaunchedEffect(uiState.message) {
-    val message = uiState.message ?: return@LaunchedEffect
-    snackbarHostState.showSnackbar(context.getString(message.toRes()))
+  LaunchedEffect(message) {
+    if (message == null) return@LaunchedEffect
+    snackbarHostState.showSnackbar(message)
     viewModel.clearMessage()
   }
 
   Scaffold(
-    topBar = {
-      TopAppBar(
-        title = { Text(stringResource(R.string.account_title)) },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = stringResource(R.string.action_back),
-            )
-          }
-        },
-      )
-    },
+    topBar = { TopAppBar(title = { Text(stringResource(R.string.account_title)) }) },
     snackbarHost = { SnackbarHost(snackbarHostState) },
   ) { innerPadding ->
     Column(

@@ -110,7 +110,6 @@
     <string name="audio_attribution">Voices: lolsound.com (third-party, unofficial). Audio © Riot Games.</string>
 
     <string name="account_title">Account &amp; sync</string>
-    <string name="account_action_open">Account &amp; sync</string>
     <string name="account_anonymous_title">Anonymous session</string>
     <string name="account_anonymous_body">Your marks stay on this device. Link Google to sync them across devices.</string>
     <string name="account_linked_title">Google account</string>
@@ -130,6 +129,31 @@
     <string name="account_linked_google">Account linked with Google</string>
     <string name="account_signed_out">Signed out</string>
     <string name="account_error">The operation could not be completed</string>
+
+    <string name="nav_stats">Stats</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_profile">Profile</string>
+
+    <string name="stats_title">Statistics</string>
+    <string name="stats_subtitle">Your collection</string>
+    <string name="stats_empty_title">No collection data</string>
+    <string name="stats_empty_body">Sync the catalog and mark skins as owned to see your stats.</string>
+    <string name="stats_owned">Owned</string>
+    <string name="stats_champions_value">%1$d / %2$d</string>
+    <string name="stats_completion">Overall completion</string>
+    <string name="stats_completion_value">%1$d%%</string>
+    <string name="stats_owned_skins">%1$d of %2$d skins</string>
+    <string name="stats_estimated_value">Estimated value</string>
+    <string name="stats_value_rp">%1$s RP</string>
+    <string name="stats_value_me">%1$s ME</string>
+    <string name="stats_rarity_title">Rarity (owned)</string>
+    <string name="stats_rarity_none">No rarity</string>
+    <string name="stats_champions_title">Champions with most skins</string>
+    <string name="stats_coverage_title">Champions with at least 1 skin</string>
+    <string name="stats_role_all">All</string>
+    <string name="stats_coverage_with_skins">With skins: %1$d</string>
+    <string name="stats_coverage_without_skins">Without skins: %1$d</string>
+    <string name="stats_chart_empty">No data yet</string>
 
     <string name="action_refresh">Refresh</string>
     <string name="action_retry">Retry</string>
