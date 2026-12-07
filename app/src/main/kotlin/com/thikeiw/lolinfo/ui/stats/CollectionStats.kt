@@ -6,7 +6,12 @@ import kotlin.math.roundToInt
 
 data class StatBucket(val label: String, val count: Int)
 
-data class ChampionBucket(val championId: String, val name: String, val count: Int)
+data class ChampionBucket(
+  val championId: String,
+  val name: String,
+  val count: Int,
+  val imageUrl: String,
+)
 
 data class RoleCoverage(val role: String?, val owned: Int, val total: Int) {
   val missing: Int
@@ -40,6 +45,7 @@ fun computeCollectionStats(
   val collection = skins.filterNot { it.isBase }
   val owned = collection.filter { it.isOwned }
   val ownedChampionIds = owned.map { it.championId }.toSet()
+  val championsById = champions.associateBy { it.id }
 
   val rarity =
     owned
@@ -53,9 +59,17 @@ fun computeCollectionStats(
     owned
       .groupBy { it.championId }
       .map { (championId, skinsOfChampion) ->
+        val champion = championsById[championId]
         val name =
-          skinsOfChampion.firstOrNull { it.championName.isNotBlank() }?.championName ?: championId
-        ChampionBucket(championId, name, skinsOfChampion.size)
+          champion?.name
+            ?: skinsOfChampion.firstOrNull { it.championName.isNotBlank() }?.championName
+            ?: championId
+        ChampionBucket(
+          championId = championId,
+          name = name,
+          count = skinsOfChampion.size,
+          imageUrl = champion?.imageUrl.orEmpty(),
+        )
       }
       .sortedWith(compareByDescending<ChampionBucket> { it.count }.thenBy { it.name })
       .take(championLimit)

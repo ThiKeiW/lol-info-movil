@@ -22,6 +22,10 @@ class CollectionStatsTest {
     assertEquals(listOf(2, 1), stats.rarity.map { it.count })
     assertEquals(listOf("Ahri", "Aatrox"), stats.champions.map { it.name })
     assertEquals(listOf(2, 1), stats.champions.map { it.count })
+    assertEquals(
+      listOf("https://example.com/Ahri.png", "https://example.com/Aatrox.png"),
+      stats.champions.map { it.imageUrl },
+    )
     assertEquals(RoleCoverage(null, 2, 2), stats.roleCoverage.first())
     assertEquals(RoleCoverage("mage", 1, 1), stats.roleCoverage.first { it.role == "mage" })
     assertEquals(RoleCoverage("support", 0, 0), stats.roleCoverage.first { it.role == "support" })
@@ -57,6 +61,26 @@ class CollectionStatsTest {
 
     assertEquals(1, stats.ownedSkins)
     assertEquals(emptyList<StatBucket>(), stats.rarity)
+  }
+
+  @Test
+  fun `keeps rare in rarity stats so the chart can filter it by icon availability`() {
+    val stats =
+      computeCollectionStats(
+        listOf(
+          skin(
+            id = 10,
+            championId = "Ahri",
+            championName = "Ahri",
+            num = 1,
+            rarity = "kRare",
+            isOwned = true,
+          )
+        ),
+        FAKE_CHAMPIONS,
+      )
+
+    assertEquals(listOf("rare"), stats.rarity.map { it.label })
   }
 
   @Test
@@ -118,7 +142,7 @@ private fun champion(id: String, name: String, tags: List<String>) =
     defense = 0,
     magic = 0,
     difficulty = 0,
-    imageUrl = "",
+    imageUrl = "https://example.com/$id.png",
   )
 
 private val FAKE_SKINS =

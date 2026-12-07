@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.thikeiw.lolinfo.R
@@ -181,12 +182,12 @@ fun rarityGem(rarity: String): String? =
 private const val ASSET_PREFIX = "file:///android_asset/"
 
 @Composable
-fun GemIcon(file: String) {
+fun GemIcon(file: String, contentDescription: String? = null, size: Dp = 18.dp) {
   AsyncImage(
     model = ASSET_PREFIX + file,
-    contentDescription = null,
+    contentDescription = contentDescription,
     contentScale = ContentScale.Fit,
-    modifier = Modifier.size(18.dp),
+    modifier = Modifier.size(size),
   )
 }
 

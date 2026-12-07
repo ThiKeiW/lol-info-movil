@@ -71,9 +71,15 @@ marcas entre dispositivos.
   de volver; el icono de cuenta se retiró de la barra superior de Campeones.
 - **Resumen**: skins poseídas, campeones con al menos una skin poseída, completitud global y valor
   estimado en RP / Esencia Mítica (solo skins no base).
-- **Gráficas con [Vico](https://github.com/patrykandpatrick/vico) 3.3.1**: distribución por rareza
-  (épica, legendaria, mítica, trascendente, definitiva, etc.), dona de cobertura de campeones con
-  filtros por rol y top 5 campeones por skins poseídas, con las etiquetas completas.
+- **Gráficas**: barras por rareza y top 5 campeones por skins poseídas con iconos en el eje
+  inferior, además de la dona de cobertura de campeones con filtros por rol.
+  - La distribución por rareza usa las gemas locales `gem_*.png` (épica, legendaria, mítica,
+    trascendente, definitiva y exaltada). `Rara` y las categorías sin icono no se grafican, pero
+    siguen contando en los totales de la colección.
+  - Los campeones se muestran con su retrato circular (`Champion.imageUrl`), con inicial como
+    respaldo; el número de skins aparece sobre cada barra.
+  - Las columnas, barras e iconos se adaptan al ancho disponible, eliminando los recortes de
+    nombres largos. [Vico](https://github.com/patrykandpatrick/vico) 3.3.1 se conserva para la dona.
 - Agregación pura y testeada en `ui/stats/CollectionStats.kt` (`CollectionStatsTest`) más
   `StatsViewModelTest`; build, tests y `lintDebug` en verde.
 
@@ -104,5 +110,5 @@ interfaz de la app usa `values/` (español MX) y `values-en/`; el idioma se apli
 4. ✅ Fase 3: Firebase (auth anónima/Google, Firestore), marcas por cuenta y sincronización
 5. ✅ Fase 4: audios de campeones y skins (lolsound) y etiquetas localizadas
 6. ❌ Fase 5: historial de tienda y predicciones por temática — cancelada (sin fuente fiable)
-7. ✅ Fase 6: estadísticas locales de la colección y gráficas (Vico)
-8. Fase 7: pulido, accesibilidad y tests
+7. ✅ Fase 6: estadísticas locales de la colección, gráficas con iconos y Vico
+8. Fase 7: pulido de interfaz y aplicación, accesibilidad, corrección de errores y tests

@@ -87,23 +87,17 @@ internal fun StatsContent(uiState: StatsUiState) {
       item { CompletionCard(stats) }
       item { SummaryRow(stats) }
       item {
-        val rarityLabels = ArrayList<String>(stats.rarity.size)
-        for (bucket in stats.rarity) {
-          rarityLabels += stringResource(rarityRes(bucket.label))
-        }
-        StatsChartCard(
+        RarityChartCard(
           title = stringResource(R.string.stats_rarity_title),
-          labels = rarityLabels,
-          values = stats.rarity.map { it.count },
+          buckets = stats.rarity,
           color = Gold,
         )
       }
       item { ChampionCoverageCard(stats.roleCoverage) }
       item {
-        StatsChartCard(
+        ChampionChartCard(
           title = stringResource(R.string.stats_champions_title),
-          labels = stats.champions.map { it.name },
-          values = stats.champions.map { it.count },
+          buckets = stats.champions,
           color = MagicTeal,
         )
       }
@@ -331,7 +325,7 @@ private fun roleTagRes(role: String?): Int =
   }
 
 @StringRes
-private fun rarityRes(key: String): Int =
+internal fun rarityRes(key: String): Int =
   when (key) {
     "legendary" -> R.string.skin_rarity_legendary
     "mythic" -> R.string.skin_rarity_mythic
@@ -365,15 +359,18 @@ private fun StatsContentPreview() {
                   StatBucket("epic", 18),
                   StatBucket("legendary", 9),
                   StatBucket("mythic", 5),
+                  StatBucket("transcendent", 3),
+                  StatBucket("ultimate", 2),
+                  StatBucket("exalted", 1),
                   StatBucket("other", 1),
                 ),
               champions =
                 listOf(
-                  ChampionBucket("Ahri", "Ahri", 7),
-                  ChampionBucket("Lux", "Lux", 5),
-                  ChampionBucket("Aatrox", "Aatrox", 3),
-                  ChampionBucket("Mordekaiser", "Mordekaiser", 2),
-                  ChampionBucket("Renata Glasc", "Renata Glasc", 1),
+                  ChampionBucket("Ahri", "Ahri", 7, ""),
+                  ChampionBucket("Lux", "Lux", 5, ""),
+                  ChampionBucket("Aatrox", "Aatrox", 3, ""),
+                  ChampionBucket("Mordekaiser", "Mordekaiser", 2, ""),
+                  ChampionBucket("Renata Glasc", "Renata Glasc", 1, ""),
                 ),
               roleCoverage =
                 listOf(
