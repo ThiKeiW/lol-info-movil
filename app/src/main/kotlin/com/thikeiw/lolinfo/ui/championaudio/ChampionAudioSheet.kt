@@ -40,11 +40,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +59,9 @@ import com.thikeiw.lolinfo.R
 import com.thikeiw.lolinfo.domain.model.AudioLine
 import com.thikeiw.lolinfo.domain.model.AudioSection
 import java.util.Locale
+import kotlinx.coroutines.launch
+
+private const val AudioSheetDismissVelocity = 1800f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +74,8 @@ fun ChampionAudioSheet(
   viewModel: ChampionAudioViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val scope = rememberCoroutineScope()
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
   LaunchedEffect(championId, skinNum, skinName) {
     viewModel.load(championId, skinNum, skinName)
@@ -73,12 +85,21 @@ fun ChampionAudioSheet(
     onDispose { viewModel.stop() }
   }
 
+  val dismissSheet: () -> Unit = {
+    scope.launch { sheetState.hide() }.invokeOnCompletion {
+      if (!sheetState.isVisible) {
+        viewModel.stop()
+        onDismiss()
+      }
+    }
+  }
+
   ModalBottomSheet(
     onDismissRequest = {
       viewModel.stop()
       onDismiss()
     },
-    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    sheetState = sheetState,
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().heightIn(max = 640.dp).padding(horizontal = 16.dp),
@@ -101,7 +122,7 @@ fun ChampionAudioSheet(
           ErrorContent(onRetry = { viewModel.retry(championId, skinNum, skinName) })
         state.catalog?.hasAnyAudio == false -> EmptyContent()
         state.catalog != null -> {
-          CatalogContent(state = state, viewModel = viewModel)
+          CatalogContent(state = state, viewModel = viewModel, onSwipeDismiss = dismissSheet)
         }
       }
 
@@ -144,7 +165,11 @@ private fun EmptyContent() {
 }
 
 @Composable
-private fun ColumnScope.CatalogContent(state: ChampionAudioUiState, viewModel: ChampionAudioViewModel) {
+private fun ColumnScope.CatalogContent(
+  state: ChampionAudioUiState,
+  viewModel: ChampionAudioViewModel,
+  onSwipeDismiss: () -> Unit,
+) {
   val catalog = state.catalog ?: return
   if (state.isFallback) {
     NoteText(stringResource(R.string.audio_skin_fallback_note))
@@ -192,6 +217,7 @@ private fun ColumnScope.CatalogContent(state: ChampionAudioUiState, viewModel: C
       sections = if (state.selectedSection == null) sections else sections.filter { it.title == state.selectedSection },
       currentLineId = state.currentLine?.id,
       onPlay = viewModel::playLine,
+      onSwipeDismiss = onSwipeDismiss,
       modifier = Modifier.weight(1f).fillMaxWidth(),
     )
   }
@@ -216,13 +242,31 @@ private fun NoteText(text: String) {
 }
 
 @Composable
+private fun rememberAudioSheetScrollConnection(onSwipeDismiss: () -> Unit): NestedScrollConnection =
+  remember(onSwipeDismiss) {
+    object : NestedScrollConnection {
+      override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+      ): Offset = available
+
+      override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (available.y >= AudioSheetDismissVelocity) onSwipeDismiss()
+        return available
+      }
+    }
+  }
+
+@Composable
 private fun AudioLineList(
   sections: List<AudioSection>,
   currentLineId: String?,
   onPlay: (AudioLine) -> Unit,
+  onSwipeDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  LazyColumn(modifier = modifier) {
+  LazyColumn(modifier = modifier.nestedScroll(rememberAudioSheetScrollConnection(onSwipeDismiss))) {
     sections.forEach { section ->
       item(key = "section-${section.title}") {
         Text(
