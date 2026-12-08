@@ -188,10 +188,18 @@ constructor(
       val storedVersion = preferences.catalogVersion.first()
       val storedSchema = preferences.catalogSchema.first()
       val storedLocale = preferences.catalogSyncedLocale.first()
+      val storedPricesHash = preferences.pricesHash.first()
+
+      // Se descargan (o cachean) siempre: los precios pueden cambiar entre parches sin que lo haga
+      // la versión de Data Dragon, y se detectan por firma para forzar la reconstrucción.
+      val prices = skinPrices.prices()
+      val pricesHash = skinPrices.signature(prices)
+
       val alreadySynced =
         storedVersion == latest &&
           storedSchema == CatalogPreferences.CATALOG_SCHEMA &&
           storedLocale == locale &&
+          storedPricesHash == pricesHash &&
           dao.countChampions() > 0
       if (!force && alreadySynced) {
         Result.success(Unit)
@@ -206,10 +214,11 @@ constructor(
             .associate { it.id to it.name }
 
         val champions = championDtos.map { it.toEntity(latest) }
-        val skins = buildSkinEntities(champions, cdragonSkins, skinLineNames, skinPrices.prices())
+        val skins = buildSkinEntities(champions, cdragonSkins, skinLineNames, prices)
 
         dao.replaceCatalog(champions, skins)
         preferences.setCatalogVersion(latest, System.currentTimeMillis(), locale)
+        preferences.setPricesHash(pricesHash)
         prefetchLore(latest, locale.toDdragonLocale())
         return Result.success(Unit)
       }

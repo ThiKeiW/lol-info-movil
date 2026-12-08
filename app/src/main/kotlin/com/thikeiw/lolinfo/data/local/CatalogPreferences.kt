@@ -30,6 +30,7 @@ class CatalogPreferences @Inject constructor(@ApplicationContext private val con
   private val schemaKey = stringPreferencesKey("catalog_schema")
   private val localeKey = stringPreferencesKey("catalog_locale")
   private val syncedLocaleKey = stringPreferencesKey("catalog_synced_locale")
+  private val pricesHashKey = stringPreferencesKey("skin_prices_hash")
 
   val catalogVersion: Flow<String?> = context.catalogStore.data.map { it[versionKey] }
 
@@ -47,6 +48,9 @@ class CatalogPreferences @Inject constructor(@ApplicationContext private val con
   val catalogSyncedLocale: Flow<String?> =
     context.catalogStore.data.map { it[syncedLocaleKey] }
 
+  /** Firma de los precios con los que se construyó el catálogo guardado en Room. */
+  val pricesHash: Flow<Int?> = context.catalogStore.data.map { it[pricesHashKey]?.toIntOrNull() }
+
   suspend fun setCatalogVersion(version: String, syncedAt: Long, locale: String) {
     context.catalogStore.edit { preferences ->
       preferences[versionKey] = version
@@ -60,7 +64,11 @@ class CatalogPreferences @Inject constructor(@ApplicationContext private val con
     context.catalogStore.edit { preferences -> preferences[localeKey] = locale }
   }
 
+  suspend fun setPricesHash(hash: Int) {
+    context.catalogStore.edit { preferences -> preferences[pricesHashKey] = hash.toString() }
+  }
+
   companion object {
-    const val CATALOG_SCHEMA = 4
+    const val CATALOG_SCHEMA = 5
   }
 }

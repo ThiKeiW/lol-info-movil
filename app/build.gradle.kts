@@ -24,6 +24,11 @@ android {
     buildConfigField("String", "DD_URL", "\"https://ddragon.leagueoflegends.com/\"")
     buildConfigField("String", "CDRAGON_URL", "\"https://raw.communitydragon.org/\"")
     buildConfigField("String", "LOLSOUND_URL", "\"https://lolsound.com/\"")
+    buildConfigField(
+        "String",
+        "SKIN_PRICES_URL",
+        "\"https://raw.githubusercontent.com/ThiKeiW/lol-info-movil/main/app/src/main/assets/skin_prices.json\"",
+    )
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
   }
 

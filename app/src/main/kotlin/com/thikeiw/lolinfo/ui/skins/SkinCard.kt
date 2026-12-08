@@ -51,6 +51,7 @@ fun SkinCard(
   val priceLabel =
     when {
       skin.priceMe != null -> stringResource(R.string.skin_price_me, skin.priceMe)
+      skin.priceBe != null -> stringResource(R.string.skin_price_be, skin.priceBe)
       skin.priceRp != null -> stringResource(R.string.skin_price_rp, skin.priceRp)
       else -> null
     }
@@ -117,7 +118,11 @@ fun SkinCard(
             }
             priceLabel?.let { price ->
               val priceIcon: Int =
-                if (skin.priceMe != null) R.drawable.ic_mythic_essence else R.drawable.ic_rp
+                when {
+                  skin.priceMe != null -> R.drawable.ic_mythic_essence
+                  skin.priceBe != null -> R.drawable.ic_blue_essence
+                  else -> R.drawable.ic_rp
+                }
               SuggestionChip(
                 onClick = {},
                 icon = { Image(painterResource(priceIcon), contentDescription = null) },

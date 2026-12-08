@@ -28,6 +28,8 @@ data class Skin(
   val loadingUrl: String,
   val priceRp: Int? = null,
   val priceMe: Int? = null,
+  /** Precio en Esencia Azul (p. ej. Urfwick en la tienda de esencia). */
+  val priceBe: Int? = null,
   /** Nombre del campeón dueño de la skin (para listados globales); se completa al observar. */
   val championName: String = "",
   /** Marcas del usuario; se resuelven desde la tabla skin_flags. */

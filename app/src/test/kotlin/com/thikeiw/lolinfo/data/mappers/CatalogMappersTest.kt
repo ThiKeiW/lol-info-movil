@@ -67,7 +67,7 @@ class CatalogMappersTest {
   }
 
   @Test
-  fun `attaches rp and mythic essence prices to skins`() {
+  fun `attaches rp, mythic essence and blue essence prices to skins`() {
     val skins =
       buildSkinEntities(
         champions = listOf(aatrox),
@@ -76,6 +76,7 @@ class CatalogMappersTest {
             "266000" to skin(266000, "Aatrox", "kNoRarity"),
             "266001" to skin(266001, "Aatrox Justiciero", "kEpic"),
             "266002" to skin(266002, "Aatrox Mítico", "kMythic"),
+            "266003" to skin(266003, "Aatrox Esencia Azul", "kRare"),
           ),
         skinLineNames = emptyMap(),
         prices =
@@ -83,6 +84,7 @@ class CatalogMappersTest {
             266000 to SkinPrice(rp = 880),
             266001 to SkinPrice(rp = 1350),
             266002 to SkinPrice(me = 125),
+            266003 to SkinPrice(be = 150000),
           ),
       )
 
@@ -90,6 +92,9 @@ class CatalogMappersTest {
     assertNull(byId.getValue(266000).priceRp)
     assertEquals(1350, byId.getValue(266001).priceRp)
     assertEquals(125, byId.getValue(266002).priceMe)
+    assertEquals(150000, byId.getValue(266003).priceBe)
+    assertNull(byId.getValue(266003).priceRp)
+    assertNull(byId.getValue(266003).priceMe)
   }
 
   @Test

@@ -49,6 +49,7 @@ data class SkinEntity(
   val loadingUrl: String,
   val priceRp: Int? = null,
   val priceMe: Int? = null,
+  val priceBe: Int? = null,
 )
 
 /** uid temporal para marcas creadas sin sesión (offline); se reclaman al iniciar sesión. */

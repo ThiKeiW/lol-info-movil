@@ -90,6 +90,7 @@ fun SkinEntity.toDomain(
     loadingUrl = loadingUrl,
     priceRp = priceRp,
     priceMe = priceMe,
+    priceBe = priceBe,
     championName = championName,
     isFavorite = isFavorite,
     isOwned = isOwned,
@@ -134,6 +135,7 @@ fun buildSkinEntities(
           loadingUrl = loadingUrl(champion.id, num),
           priceRp = if (num == 0) null else prices[dto.id]?.rp,
           priceMe = if (num == 0) null else prices[dto.id]?.me,
+          priceBe = if (num == 0) null else prices[dto.id]?.be,
         )
       }
       .distinctBy { it.id }
@@ -146,7 +148,7 @@ fun buildSkinEntities(
   ).forEach { (risenId, immortalizedId, name) ->
     val risen = entities.firstOrNull { it.id == risenId } ?: return@forEach
     if (entities.none { it.id == immortalizedId }) {
-      entities += risen.copy(id = immortalizedId, num = skinNumOf(immortalizedId), name = name, splashUrl = splashUrl(risen.championId, skinNumOf(immortalizedId)), loadingUrl = loadingUrl(risen.championId, skinNumOf(immortalizedId)), priceRp = null, priceMe = null)
+      entities += risen.copy(id = immortalizedId, num = skinNumOf(immortalizedId), name = name, splashUrl = splashUrl(risen.championId, skinNumOf(immortalizedId)), loadingUrl = loadingUrl(risen.championId, skinNumOf(immortalizedId)), priceRp = null, priceMe = null, priceBe = null)
     }
   }
 

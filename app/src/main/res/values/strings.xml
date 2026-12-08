@@ -34,6 +34,7 @@
     <string name="language_en_na_on">✓ English (NA)</string>
     <string name="skin_price_rp">%1$d RP</string>
     <string name="skin_price_me">%1$d EM</string>
+    <string name="skin_price_be">%1$,d EA</string>
     <string name="skin_watch_video">Ver video (SkinSpotlights)</string>
     <string name="skin_audio">Escuchar voz</string>
     <string name="skin_favorite">Marcar como favorita</string>

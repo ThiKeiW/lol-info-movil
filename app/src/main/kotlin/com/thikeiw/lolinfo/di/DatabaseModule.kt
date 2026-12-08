@@ -45,6 +45,14 @@ private val MIGRATION_4_5 =
     }
   }
 
+/** Fase 7: las skins ganan `priceBe` (Esencia Azul); columna nullable, sin perder marcas. */
+private val MIGRATION_5_6 =
+  object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("ALTER TABLE skins ADD COLUMN priceBe INTEGER")
+    }
+  }
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -53,7 +61,7 @@ object DatabaseModule {
   @Singleton
   fun provideCatalogDatabase(@ApplicationContext context: Context): CatalogDatabase =
     Room.databaseBuilder(context, CatalogDatabase::class.java, "lolskin.db")
-      .addMigrations(MIGRATION_4_5)
+      .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
       .fallbackToDestructiveMigration(true)
       .build()
 
