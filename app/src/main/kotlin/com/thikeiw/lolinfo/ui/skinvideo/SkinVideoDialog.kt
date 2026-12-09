@@ -55,23 +55,32 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thikeiw.lolinfo.R
 import com.thikeiw.lolinfo.util.SpotlightUrls
 import com.thikeiw.lolinfo.util.embedVideoUrl
-import com.thikeiw.lolinfo.util.spotlightQuery
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
 
 /**
- * Modal que reproduce el spotlight del skin dentro de la app, sin salir de ella: un WebView oculto
- * abre la búsqueda del canal de SkinSpotlights en modo escritorio, extrae el videoId del primer
- * resultado y el WebView carga el reproductor embed de YouTube de ese video.
+ * Modal que reproduce el spotlight del skin dentro de la app, sin salir de ella.
+ *
+ * El [SkinVideoViewModel] resuelve el videoId con peticiones HTTP (playlist del campeón +
+ * búsqueda individual, validando el título). Si la red directa falla, un WebView oculto abre la
+ * búsqueda en el canal de SkinSpotlights y el ViewModel vuelve a validar los títulos.
  *
  * En vertical: modal centrado con encabezado y video 16:9. En horizontal (o al pulsar el botón
  * pantalla completa del reproductor): video a pantalla completa sobre fondo negro.
  */
-private const val RESOLVE_TIMEOUT_MS = 15_000L
+private const val WEB_FALLBACK_TIMEOUT_MS = 20_000L
 
 private const val CONSENT_COOKIES = "CONSENT=YES+cb.20210328-17-p0.en+FX+626"
+
+private val FALLBACK_JSON = Json {
+  ignoreUnknownKeys = true
+  isLenient = true
+}
 
 /** Flags inmersivos legacy: ocultan status bar + navegación (método fiable para dialogs). */
 private val IMMERSIVE_FLAGS =
@@ -82,34 +91,31 @@ private val IMMERSIVE_FLAGS =
     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
 
-private const val FIND_VIDEO_JS =
-  "(function(){var m=document.documentElement.innerHTML.match(/" +
-    "\"videoRenderer\":\\{\"videoId\":\"([A-Za-z0-9_-]{11})\"/);return m?m[1]:'';})()"
+/** Devuelve los videoRenderer de la búsqueda del canal (videoId, título y antigüedad). */
+private const val FIND_VIDEOS_JS =
+  "(function(){try{var d=window.ytInitialData;if(!d)return[];" +
+    "var out=[],seen={};function walk(o){if(!o||typeof o!=='object')return;" +
+    "if(o.videoRenderer){var v=o.videoRenderer,id=v.videoId;" +
+    "if(id&&!seen[id]){seen[id]=1;var t='';" +
+    "if(v.title){if(v.title.simpleText)t=v.title.simpleText;" +
+    "else if(v.title.runs)t=v.title.runs.map(function(r){return r.text||''}).join('');}" +
+    "out.push({videoId:id,title:t,published:(v.publishedTimeText&&v.publishedTimeText.simpleText)||''});}}" +
+    "for(var k in o){if(o[k]&&typeof o[k]==='object')walk(o[k]);}}" +
+    "walk(d);return out;}catch(e){return[];}})()"
 
 @Suppress("DEPRECATION")
 @Composable
 fun SkinVideoOverlay(
-  championName: String,
   skinName: String,
   championId: String,
   skinNum: Int,
-  englishSkinNameResolver: suspend () -> String?,
   onDismiss: () -> Unit,
+  viewModel: SkinVideoViewModel = hiltViewModel(),
 ) {
-  // La búsqueda en YouTube se hace SIEMPRE con el nombre en inglés del skin (menos errores al
-  // buscar en el canal SkinSpotlights); fallback: los nombres localizados visibles.
-  var query by remember { mutableStateOf<String?>(null) }
-  var videoId by remember { mutableStateOf<String?>(null) }
-  var failed by remember { mutableStateOf(false) }
+  val state by viewModel.state.collectAsStateWithLifecycle()
   var isFullscreen by remember { mutableStateOf(false) }
 
-  LaunchedEffect(championId, skinNum) {
-    query =
-      when (val english = englishSkinNameResolver()) {
-        null -> spotlightQuery(championName, skinName)
-        else -> SpotlightUrls.queryOf(championId, english)
-      }
-  }
+  LaunchedEffect(championId, skinNum) { viewModel.load(championId, skinNum) }
 
   val configuration = LocalConfiguration.current
   val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -121,13 +127,6 @@ fun SkinVideoOverlay(
     remember(activity) {
       activity?.window?.let { window -> WindowCompat.getInsetsController(window, window.decorView) }
     }
-
-  LaunchedEffect(videoId) {
-    if (videoId == null) {
-      delay(RESOLVE_TIMEOUT_MS)
-      if (videoId == null) failed = true
-    }
-  }
 
   // Fullscreen/horizontal: barras inmersivas (se ocultan status + navegación) + bloqueo
   // horizontal; al salir (o cerrar el video) se libera todo.
@@ -180,13 +179,9 @@ fun SkinVideoOverlay(
           // En horizontal/fullscreen el video ocupa toda la pantalla (sin encabezado).
           if (isFullscreen || isLandscape) {
             VideoBox(
-              videoId = videoId,
-              failed = failed,
-              query = query,
-              onVideoResolved = {
-                videoId = it
-              },
-              onFailed = { failed = true },
+              state = state,
+              onWebCandidates = viewModel::onWebCandidates,
+              onWebFailed = viewModel::onWebFailed,
               onFullscreenChanged = { isFullscreen = it },
               showCloseButton = true,
               modifier = Modifier.fillMaxSize(),
@@ -219,11 +214,9 @@ fun SkinVideoOverlay(
             }
 
             VideoBox(
-              videoId = videoId,
-              failed = failed,
-              query = query,
-              onVideoResolved = { videoId = it },
-              onFailed = { failed = true },
+              state = state,
+              onWebCandidates = viewModel::onWebCandidates,
+              onWebFailed = viewModel::onWebFailed,
               onFullscreenChanged = { isFullscreen = it },
               showCloseButton = false,
               modifier =
@@ -243,11 +236,9 @@ fun SkinVideoOverlay(
 
 @Composable
 private fun VideoBox(
-  videoId: String?,
-  failed: Boolean,
-  query: String?,
-  onVideoResolved: (String?) -> Unit,
-  onFailed: () -> Unit,
+  state: SkinVideoUiState,
+  onWebCandidates: (List<VideoCandidate>) -> Unit,
+  onWebFailed: () -> Unit,
   onFullscreenChanged: (Boolean) -> Unit,
   showCloseButton: Boolean,
   modifier: Modifier = Modifier,
@@ -265,35 +256,35 @@ private fun VideoBox(
         },
       ),
   ) {
-    val currentVideoId = videoId
-    when {
-      currentVideoId != null ->
+    when (val current = state) {
+      is SkinVideoUiState.Ready ->
         VideoWebView(
-          videoId = currentVideoId,
+          videoId = current.videoId,
           onFullscreenChanged = onFullscreenChanged,
           modifier = Modifier.fillMaxSize(),
         )
-      failed ->
+      is SkinVideoUiState.WebFallback -> {
+        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        LaunchedEffect(current.searchUrl) {
+          delay(WEB_FALLBACK_TIMEOUT_MS)
+          onWebFailed()
+        }
+        FallbackSearchWebView(
+          searchUrl = current.searchUrl,
+          onCandidates = onWebCandidates,
+          onFailed = onWebFailed,
+          modifier = Modifier.size(1.dp).alpha(0f),
+        )
+      }
+      SkinVideoUiState.NotFound ->
         Text(
           text = stringResource(R.string.skin_video_not_found),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurface,
           modifier = Modifier.align(Alignment.Center).padding(24.dp),
         )
-      else -> {
+      SkinVideoUiState.Loading ->
         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-        val currentQuery = query
-        if (currentQuery != null) {
-          HiddenSearchWebView(
-            searchUrl = SpotlightUrls.searchUrl(currentQuery),
-            onVideoFound = { id ->
-              if (id.isNotBlank()) onVideoResolved(id) else onFailed()
-            },
-            onFailed = onFailed,
-            modifier = Modifier.size(1.dp).alpha(0f),
-          )
-        }
-      }
     }
 
     // En vertical la X es redundante: el encabezado del modal ya provee el cierre.
@@ -401,19 +392,19 @@ private fun Context.createVideoWebView(
     )
   }
 
-/** WebView oculto (1px, invisible) que solo sirve para resolver el videoId de la búsqueda. */
+/** WebView oculto (1px, invisible) que resuelve candidatos cuando falla la vía HTTP. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun HiddenSearchWebView(
+private fun FallbackSearchWebView(
   searchUrl: String,
-  onVideoFound: (String) -> Unit,
+  onCandidates: (List<VideoCandidate>) -> Unit,
   onFailed: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
   val webView =
     remember(searchUrl) {
-      context.createResolvingWebView(searchUrl, onVideoFound = onVideoFound, onFailed = onFailed)
+      context.createResolvingWebView(searchUrl, onCandidates = onCandidates, onFailed = onFailed)
     }
   DisposableEffect(webView) {
     onDispose {
@@ -430,7 +421,7 @@ private fun HiddenSearchWebView(
 
 private fun Context.createResolvingWebView(
   searchUrl: String,
-  onVideoFound: (String) -> Unit,
+  onCandidates: (List<VideoCandidate>) -> Unit,
   onFailed: () -> Unit,
 ): WebView =
   WebView(this).apply {
@@ -453,9 +444,9 @@ private fun Context.createResolvingWebView(
 
         override fun onPageFinished(view: WebView, url: String) {
           if (!url.startsWith("https://www.youtube.com/@")) return
-          view.evaluateJavascript(FIND_VIDEO_JS) { result ->
-            val id = result.removeSurrounding("\"")
-            if (id.isNotBlank() && id.length == 11) onVideoFound(id) else onFailed()
+          view.evaluateJavascript(FIND_VIDEOS_JS) { result ->
+            val candidates = YtInitialDataParser.parseVideoArray(result, FALLBACK_JSON)
+            if (candidates.isEmpty()) onFailed() else onCandidates(candidates)
           }
         }
       }

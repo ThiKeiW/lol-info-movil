@@ -72,7 +72,6 @@ internal fun ChampionDetailContent(
   var activeVideoSkinId by rememberSaveable { mutableStateOf<Int?>(null) }
   var activeVideoSkinNum by rememberSaveable { mutableStateOf(0) }
   var activeVideoSkinName by rememberSaveable { mutableStateOf("") }
-  var activeVideoChampionName by rememberSaveable { mutableStateOf("") }
   var activeVideoChampionId by rememberSaveable { mutableStateOf("") }
 
   var activeAudioSkinNum by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -137,7 +136,6 @@ internal fun ChampionDetailContent(
             activeVideoSkinId = skin.id
             activeVideoSkinNum = skin.num
             activeVideoSkinName = skin.name
-            activeVideoChampionName = uiState.champion.name
             activeVideoChampionId = skin.championId
           },
           onPlayAudio = { skin ->
@@ -155,13 +153,9 @@ internal fun ChampionDetailContent(
 
     if (activeVideoSkinId != null) {
       SkinVideoOverlay(
-        championName = activeVideoChampionName,
         skinName = activeVideoSkinName,
         championId = activeVideoChampionId,
         skinNum = activeVideoSkinNum,
-        englishSkinNameResolver = {
-          viewModel?.englishSkinNameForVideo(activeVideoChampionId, activeVideoSkinNum)
-        },
         onDismiss = { activeVideoSkinId = null },
       )
     }

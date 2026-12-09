@@ -38,11 +38,19 @@ object NetworkModule {
     }
     return OkHttpClient.Builder()
       .addInterceptor { chain ->
-        chain.proceed(
-          chain.request().newBuilder()
-            .header("User-Agent", "LoLSkinScope/${BuildConfig.VERSION_NAME} (Android)")
-            .build()
-        )
+        val request = chain.request()
+        // Respeta un User-Agent explícito (p. ej. el de escritorio para YouTube); el genérico
+        // de la app solo se aplica si la petición no define uno.
+        if (request.header("User-Agent") != null) {
+          chain.proceed(request)
+        } else {
+          chain.proceed(
+            request
+              .newBuilder()
+              .header("User-Agent", "LoLSkinScope/${BuildConfig.VERSION_NAME} (Android)")
+              .build()
+          )
+        }
       }
       .addInterceptor(logging)
       .build()

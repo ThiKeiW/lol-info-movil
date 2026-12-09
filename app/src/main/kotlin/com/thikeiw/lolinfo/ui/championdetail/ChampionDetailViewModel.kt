@@ -71,10 +71,6 @@ constructor(
     viewModelScope.launch { repository.fetchChampionLore(id) }
   }
 
-  /** Nombre en inglés del skin para la búsqueda de video (canal SkinSpotlights en inglés). */
-  suspend fun englishSkinNameForVideo(championId: String, skinNum: Int): String? =
-    runCatching { repository.englishSkinName(championId, skinNum) }.getOrNull()
-
   /** Alterna la marca de skin favorita del usuario. */
   fun toggleFavorite(skin: Skin) {
     viewModelScope.launch { repository.setSkinFavorite(skin.id, !skin.isFavorite) }

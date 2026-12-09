@@ -1,6 +1,7 @@
 ﻿package com.thikeiw.lolinfo.ui.champions
 
 import com.thikeiw.lolinfo.data.CatalogRepository
+import com.thikeiw.lolinfo.data.EnglishSkinInfo
 import com.thikeiw.lolinfo.domain.model.Champion
 import com.thikeiw.lolinfo.domain.model.Skin
 import java.io.IOException
@@ -115,7 +116,7 @@ private class FakeCatalogRepository : CatalogRepository {
 
   override suspend fun setLocale(locale: String) {}
 
-  override suspend fun englishSkinName(championId: String, skinNum: Int): String? = null
+  override suspend fun englishSkinInfo(championId: String, skinNum: Int): EnglishSkinInfo? = null
 
   override suspend fun refresh(force: Boolean): Result<Unit> = refreshResult
 

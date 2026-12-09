@@ -9,6 +9,13 @@ object SpotlightUrls {
       "Chrome/126.0.0.0 Safari/537.36"
 
   private const val CHANNEL_SEARCH_PREFIX = "https://www.youtube.com/@SkinSpotlights/search?query="
+  private const val YOUTUBE_SEARCH_PREFIX = "https://www.youtube.com/results?search_query="
+
+  /** Filtro de YouTube que limita los resultados a playlists. */
+  private const val PLAYLISTS_ONLY = "&sp=EgIQAw%3D%3D"
+
+  /** Excluye skins de Teamfight Tactics (Chibi/Unbound) de las búsquedas. */
+  private const val TFT_EXCLUSIONS = " -unbound -chibi"
 
   /** Construye la consulta de búsqueda para un skin, omitiendo el nombre del campeón si es redundante. */
   fun queryOf(championName: String, skinName: String): String =
@@ -16,11 +23,21 @@ object SpotlightUrls {
     else "$championName $skinName"
 
   /** URL de búsqueda dentro del canal de SkinSpotlights (solo se renderiza bien en escritorio). */
-  fun searchUrl(query: String): String =
-    CHANNEL_SEARCH_PREFIX + try {
-      URLEncoder.encode(query, "UTF-8")
+  fun searchUrl(query: String): String = CHANNEL_SEARCH_PREFIX + encode(query + TFT_EXCLUSIONS)
+
+  /** Búsqueda global de YouTube filtrada a playlists (para descubrir la playlist del campeón). */
+  fun playlistSearchUrl(championName: String): String =
+    YOUTUBE_SEARCH_PREFIX + encode("$championName SkinSpotlights$TFT_EXCLUSIONS") + PLAYLISTS_ONLY
+
+  /** URL de una playlist concreta de YouTube. */
+  fun playlistUrl(playlistId: String): String =
+    "https://www.youtube.com/playlist?list=" + encode(playlistId)
+
+  private fun encode(value: String): String =
+    try {
+      URLEncoder.encode(value, "UTF-8")
     } catch (e: UnsupportedEncodingException) {
-      query
+      value
     }
 }
 

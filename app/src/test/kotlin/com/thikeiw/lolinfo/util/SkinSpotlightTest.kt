@@ -8,7 +8,7 @@ class SkinSpotlightTest {
   @Test
   fun `links to channel search with encoded skin name`() {
     assertEquals(
-      "https://www.youtube.com/@SkinSpotlights/search?query=Dynasty+Ahri",
+      "https://www.youtube.com/@SkinSpotlights/search?query=Dynasty+Ahri+-unbound+-chibi",
       skinSpotlightUrl("Ahri", "Dynasty Ahri"),
     )
   }
@@ -16,7 +16,7 @@ class SkinSpotlightTest {
   @Test
   fun `keeps champion and skin separate when skin name does not include the champion`() {
     assertEquals(
-      "https://www.youtube.com/@SkinSpotlights/search?query=Parche+Skin",
+      "https://www.youtube.com/@SkinSpotlights/search?query=Parche+Skin+-unbound+-chibi",
       skinSpotlightUrl("Parche", "Skin"),
     )
   }
@@ -24,8 +24,24 @@ class SkinSpotlightTest {
   @Test
   fun `uses skin name only for base skins`() {
     assertEquals(
-      "https://www.youtube.com/@SkinSpotlights/search?query=Nami",
+      "https://www.youtube.com/@SkinSpotlights/search?query=Nami+-unbound+-chibi",
       skinSpotlightUrl("Nami", "Nami"),
+    )
+  }
+
+  @Test
+  fun `builds the playlist search url filtered to playlists`() {
+    assertEquals(
+      "https://www.youtube.com/results?search_query=Alistar+SkinSpotlights+-unbound+-chibi&sp=EgIQAw%3D%3D",
+      SpotlightUrls.playlistSearchUrl("Alistar"),
+    )
+  }
+
+  @Test
+  fun `builds a playlist url`() {
+    assertEquals(
+      "https://www.youtube.com/playlist?list=PLrum9hQsVLkJ4gRM7sa1niA4KYIF0-WLC",
+      SpotlightUrls.playlistUrl("PLrum9hQsVLkJ4gRM7sa1niA4KYIF0-WLC"),
     )
   }
 }

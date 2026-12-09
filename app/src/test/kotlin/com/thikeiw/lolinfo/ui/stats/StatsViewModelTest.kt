@@ -1,6 +1,7 @@
 package com.thikeiw.lolinfo.ui.stats
 
 import com.thikeiw.lolinfo.data.CatalogRepository
+import com.thikeiw.lolinfo.data.EnglishSkinInfo
 import com.thikeiw.lolinfo.domain.model.Champion
 import com.thikeiw.lolinfo.domain.model.Skin
 import kotlinx.coroutines.Dispatchers
@@ -90,7 +91,7 @@ private class FakeStatsRepository(
 
   override suspend fun setLocale(locale: String) {}
 
-  override suspend fun englishSkinName(championId: String, skinNum: Int): String? = null
+  override suspend fun englishSkinInfo(championId: String, skinNum: Int): EnglishSkinInfo? = null
 
   override suspend fun refresh(force: Boolean): Result<Unit> = Result.success(Unit)
 

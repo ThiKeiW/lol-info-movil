@@ -32,6 +32,14 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/** Nombres en inglés necesarios para localizar el spotlight correcto de una skin. */
+data class EnglishSkinInfo(
+  val championName: String,
+  val targetSkinName: String,
+  val allSkinNames: List<String>,
+  val totalSkins: Int,
+)
+
 interface CatalogRepository {
   fun observeChampions(): Flow<List<Champion>>
 
@@ -56,10 +64,11 @@ interface CatalogRepository {
   suspend fun setLocale(locale: String)
 
   /**
-   * Nombre en inglés de una skin (Data Dragon) para búsquedas de video en YouTube, donde el
-   * canal de SkinSpotlights nomina siempre en inglés. Devuelve null si no se pudo obtener.
+   * Nombres en inglés (Data Dragon) de la skin y de todo el campeón para localizar su spotlight
+   * en YouTube, donde el canal de SkinSpotlights nomina siempre en inglés. `allSkinNames` incluye
+   * solo skins reales del catálogo (sin base ni cromas). Devuelve null si no se pudo obtener.
    */
-  suspend fun englishSkinName(championId: String, skinNum: Int): String?
+  suspend fun englishSkinInfo(championId: String, skinNum: Int): EnglishSkinInfo?
 
   suspend fun refresh(force: Boolean = false): Result<Unit>
 
@@ -154,29 +163,52 @@ constructor(
 
   override suspend fun setLocale(locale: String) = preferences.setLocale(locale)
 
-  private val englishSkinNameCache = ConcurrentHashMap<String, Map<Int, String>>()
+  private data class EnglishChampionDetail(
+    val name: String,
+    val skinNames: Map<Int, String>,
+  )
+
+  private val englishDetailCache = ConcurrentHashMap<String, EnglishChampionDetail>()
 
   private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private var prefetchJob: Job? = null
 
-  override suspend fun englishSkinName(championId: String, skinNum: Int): String? =
+  override suspend fun englishSkinInfo(championId: String, skinNum: Int): EnglishSkinInfo? =
     try {
-      val names =
-        englishSkinNameCache.getOrPut(championId) {
-          val version = dao.getChampion(championId)?.version ?: return null
-          dataDragon
-            .championDetail(version, CatalogLocales.EN_US.toDdragonLocale(), championId)
-            .data.values
-            .firstOrNull()
-            ?.skins
-            .orEmpty()
-            .associate { skin -> skin.num to skin.name }
-        }
-      names[skinNum]?.takeIf { it.isNotBlank() }
+      val detail = englishDetail(championId) ?: return null
+      val realSkins = dao.getSkins(championId)
+      val target =
+        detail.skinNames[skinNum]?.takeIf { it.isNotBlank() }
+          ?: realSkins.firstOrNull { it.num == skinNum }?.name?.takeIf { it.isNotBlank() }
+          ?: return null
+      EnglishSkinInfo(
+        championName = detail.name,
+        targetSkinName = target,
+        allSkinNames =
+          realSkins
+            .map { skin -> detail.skinNames[skin.num] ?: skin.name }
+            .filter { it.isNotBlank() },
+        totalSkins = realSkins.size,
+      )
     } catch (cancellation: CancellationException) {
       throw cancellation
     } catch (error: Exception) {
       null
+    }
+
+  private suspend fun englishDetail(championId: String): EnglishChampionDetail? =
+    englishDetailCache.getOrPut(championId) {
+      val version = dao.getChampion(championId)?.version ?: return null
+      val detail =
+        dataDragon
+          .championDetail(version, CatalogLocales.EN_US.toDdragonLocale(), championId)
+          .data
+          .values
+          .firstOrNull() ?: return null
+      EnglishChampionDetail(
+        name = detail.name,
+        skinNames = detail.skins.associate { skin -> skin.num to skin.name },
+      )
     }
 
   override suspend fun refresh(force: Boolean): Result<Unit> =

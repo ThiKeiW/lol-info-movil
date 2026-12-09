@@ -23,6 +23,10 @@ abstract class CatalogDao {
   @Query("SELECT * FROM skins WHERE championId = :id ORDER BY num")
   abstract fun observeSkins(id: String): Flow<List<SkinEntity>>
 
+  /** Skins reales del campeón (sin la base num 0), usadas para validar videos. */
+  @Query("SELECT * FROM skins WHERE championId = :id AND num != 0 ORDER BY num")
+  abstract suspend fun getSkins(id: String): List<SkinEntity>
+
   @Query("SELECT * FROM skins")
   abstract fun observeAllSkins(): Flow<List<SkinEntity>>
 

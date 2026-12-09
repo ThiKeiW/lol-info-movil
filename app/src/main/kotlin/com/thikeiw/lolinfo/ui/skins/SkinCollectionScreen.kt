@@ -145,10 +145,6 @@ abstract class SkinCollectionViewModelBase(
   suspend fun toggleOwned(skin: Skin) {
     repository.setSkinOwned(skin.id, !skin.isOwned)
   }
-
-  /** Nombre en inglés del skin para la búsqueda de video en el canal SkinSpotlights. */
-  suspend fun englishSkinNameForVideo(championId: String, skinNum: Int): String? =
-    runCatching { repository.englishSkinName(championId, skinNum) }.getOrNull()
 }
 
 @HiltViewModel
@@ -178,7 +174,6 @@ fun FavoriteSkinsScreen(
     onClearFilters = viewModel::clearFilters,
     onToggleFavorite = { skin -> scope.launch { viewModel.toggleFavorite(skin) } },
     onToggleOwned = { skin -> scope.launch { viewModel.toggleOwned(skin) } },
-    englishSkinNameResolver = viewModel::englishSkinNameForVideo,
   )
 }
 
@@ -199,7 +194,6 @@ fun OwnedSkinsScreen(
     onClearFilters = viewModel::clearFilters,
     onToggleFavorite = { skin -> scope.launch { viewModel.toggleFavorite(skin) } },
     onToggleOwned = { skin -> scope.launch { viewModel.toggleOwned(skin) } },
-    englishSkinNameResolver = viewModel::englishSkinNameForVideo,
   )
 }
 
@@ -216,13 +210,11 @@ private fun SkinCollectionScreen(
   onClearFilters: () -> Unit,
   onToggleFavorite: (Skin) -> Unit,
   onToggleOwned: (Skin) -> Unit,
-  englishSkinNameResolver: suspend (championId: String, skinNum: Int) -> String?,
 ) {
   val scope = rememberCoroutineScope()
   var activeVideoSkinId by rememberSaveable { mutableStateOf<Int?>(null) }
   var activeVideoSkinNum by rememberSaveable { mutableStateOf(0) }
   var activeVideoSkinName by rememberSaveable { mutableStateOf("") }
-  var activeVideoChampionName by rememberSaveable { mutableStateOf("") }
   var activeVideoChampionId by rememberSaveable { mutableStateOf("") }
 
   var activeAudioSkinNum by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -311,7 +303,6 @@ private fun SkinCollectionScreen(
                     activeVideoSkinId = skin.id
                     activeVideoSkinNum = skin.num
                     activeVideoSkinName = skin.name
-                    activeVideoChampionName = skin.championName
                     activeVideoChampionId = skin.championId
                   },
                   onAudio = {
@@ -331,13 +322,9 @@ private fun SkinCollectionScreen(
 
     if (activeVideoSkinId != null) {
       SkinVideoOverlay(
-        championName = activeVideoChampionName,
         skinName = activeVideoSkinName,
         championId = activeVideoChampionId,
         skinNum = activeVideoSkinNum,
-        englishSkinNameResolver = {
-          englishSkinNameResolver(activeVideoChampionId, activeVideoSkinNum)
-        },
         onDismiss = { activeVideoSkinId = null },
       )
     }
