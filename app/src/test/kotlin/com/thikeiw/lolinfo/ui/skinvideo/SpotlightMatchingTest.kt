@@ -16,6 +16,81 @@ class SpotlightMatchingTest {
       "Conqueror Alistar",
     )
 
+  private val mundoSkins =
+    listOf(
+      "Toxic Dr. Mundo",
+      "Mr. Mundoverse",
+      "Corporate Mundo",
+      "Mundo Mundo",
+      "Executioner Mundo",
+      "Rageborn Mundo",
+      "TPA Mundo",
+      "Pool Party Mundo",
+      "El Macho Mundo",
+      "Frozen Prince Mundo",
+      "Street Demons Dr. Mundo",
+    )
+
+  private val dravenSkins =
+    listOf(
+      "Soul Reaver Draven",
+      "Gladiator Draven",
+      "Primetime Draven",
+      "Pool Party Draven",
+      "Beast Hunter Draven",
+      "Draven Draven",
+      "Santa Draven",
+      "Mecha Kingdoms Draven",
+      "Ruined Draven",
+      "Debonair Draven",
+      "Fright Night Draven",
+      "La Ilusion Draven",
+      "Grand Reckoning Draven",
+      "Victorious Draven",
+    )
+
+  private val sktSkins =
+    listOf(
+      "SKT T1 Renekton",
+      "SKT T1 Elise",
+      "SKT T1 Ryze",
+      "SKT T1 Azir",
+      "SKT T1 Kalista",
+      "SKT T1 Alistar",
+      "SKT T1 Syndra",
+      "SKT T1 Zed",
+      "SKT T1 Ekko",
+      "SKT T1 Zyra",
+      "SKT T1 Nami",
+      "SKT T1 Jhin",
+      "SKT T1 Olaf",
+      "SKT T1 Zac",
+    )
+
+  private val nunuSkins =
+    listOf(
+      "Sasquatch Nunu & Willump",
+      "Workshop Nunu & Willump",
+      "Grungy Nunu & Willump",
+      "Nunu & Willump Bot",
+      "Demolisher Nunu & Willump",
+      "TPA Nunu & Willump",
+      "Zombie Nunu & Willump",
+      "Papercraft Nunu & Willump",
+      "Space Groove Nunu & Willump",
+      "Nunu & Beelump",
+      "Cosmic Paladins Nunu & Willump",
+      "Fright Night Nunu & Willump",
+    )
+
+  private val akaliSkins =
+    listOf(
+      "K/DA Akali",
+      "Prestige K/DA Akali",
+      "K/DA ALL OUT Akali",
+      "K/DA FIRESTARTER Ignition Akali",
+    )
+
   @Test
   fun `does not match the more specific Black Alistar Modern video`() {
     assertFalse(
@@ -203,5 +278,388 @@ class SpotlightMatchingTest {
         0,
       )
     assertNull(SpotlightMatching.rankPlaylists(listOf(wildRift), "Anivia"))
+  }
+
+  @Test
+  fun `matches a spotlight that omits the Arcane qualifier`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Firelight Ekko Skin Spotlight - League of Legends",
+        "Arcane Firelight Ekko",
+        listOf("Arcane Firelight Ekko", "Arcane Last Stand Ekko", "Star Guardian Ekko"),
+      )
+    )
+  }
+
+  @Test
+  fun `keeps the Arcane qualifier when it is the only distinctive token`() {
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Jayce Skin Spotlight - League of Legends",
+        "Arcane Jayce",
+        listOf("Arcane Jayce"),
+      )
+    )
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Arcane Jayce Skin Spotlight - League of Legends",
+        "Arcane Jayce",
+        listOf("Arcane Jayce"),
+      )
+    )
+  }
+
+  @Test
+  fun `does not confuse Firelight Ekko with Arcane Last Stand Ekko`() {
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Arcane Last Stand Ekko Skin Spotlight - League of Legends",
+        "Arcane Firelight Ekko",
+        listOf("Arcane Firelight Ekko", "Arcane Last Stand Ekko"),
+      )
+    )
+  }
+
+  @Test
+  fun `matches Dr Mundo skins when the title omits Dr`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Toxic Mundo Skin Spotlight - League of Legends",
+        "Toxic Dr. Mundo",
+        mundoSkins,
+      )
+    )
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Street Demons Mundo Skin Spotlight - League of Legends",
+        "Street Demons Dr. Mundo",
+        mundoSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `requires every repeated token in Mundo Mundo`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Mundo Mundo Skin Spotlight - League of Legends",
+        "Mundo Mundo",
+        mundoSkins,
+      )
+    )
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Street Demons Mundo Skin Spotlight - League of Legends",
+        "Mundo Mundo",
+        mundoSkins,
+      )
+    )
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Toxic Mundo Skin Spotlight - League of Legends",
+        "Mundo Mundo",
+        mundoSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `matches TPA Mundo and Santa Draven without repeated-token conflicts`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "TPA Mundo Skin Spotlight - League of Legends",
+        "TPA Mundo",
+        mundoSkins,
+      )
+    )
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Santa Draven Skin Spotlight - League of Legends",
+        "Santa Draven",
+        dravenSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `matches Draven Draven and rejects the all skins compilation`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Draven Draven Skin Spotlight - League of Legends",
+        "Draven Draven",
+        dravenSkins,
+      )
+    )
+    assertFalse(SpotlightMatching.isCompilation("Draven Draven Skin Spotlight - League of Legends"))
+    assertTrue(SpotlightMatching.isCompilation("All Draven Skins 2025"))
+  }
+
+  @Test
+  fun `rejects champion skin compilations and update videos`() {
+    assertTrue(SpotlightMatching.isCompilation("All Corki Skins Spotlight 2025"))
+    assertTrue(
+      SpotlightMatching.isCompilation("Ekko Skins Spotlight 2026 | League of Legends")
+    )
+    assertTrue(
+      SpotlightMatching.isCompilation(
+        "Corki VFX Update - Classic, Urfrider and Dragonwing"
+      )
+    )
+    assertFalse(
+      SpotlightMatching.isCompilation(
+        "Dragonwing Corki Skin Spotlight - 2015 Marksman Update - League of Legends"
+      )
+    )
+    assertFalse(SpotlightMatching.isCompilation("KDA ALL OUT Akali Skin Spotlight"))
+  }
+
+  @Test
+  fun `prefers a full Dragonwing Corki spotlight over update and preview videos`() {
+    val compilation =
+      VideoCandidate(
+        "comp0000000",
+        "All Corki Skins Spotlight 2025",
+        "1y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val vfx =
+      VideoCandidate(
+        "vfx00000000",
+        "Corki VFX Update - Classic, Urfrider and Dragonwing",
+        "11y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val old =
+      VideoCandidate(
+        "old00000000",
+        "(OLD) Dragonwing Corki Skin Spotlight (2015 Update) - League of Legends",
+        "11y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val preview =
+      VideoCandidate(
+        "pre00000000",
+        "Pre-Release Teaser - Dragonwing Corki Skin - League of Legends",
+        "13y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val correct =
+      VideoCandidate(
+        "right000000",
+        "Dragonwing Corki Skin Spotlight - 2015 Marksman Update - League of Legends",
+        "11y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val best =
+      SpotlightMatching.best(
+        listOf(compilation, vfx, old, preview, correct),
+        "Dragonwing Corki",
+        listOf("Dragonwing Corki", "Urfrider Corki", "Fnatic Corki"),
+      )
+    assertEquals("right000000", best?.videoId)
+  }
+
+  @Test
+  fun `matches SKT T1 skins when YouTube omits T1`() {
+    val cases =
+      listOf(
+        "SKT T1 Renekton" to "SKT Renekton Skin Spotlight - League of Legends",
+        "SKT T1 Elise" to "SKT Elise Skin Spotlight - League of Legends",
+        "SKT T1 Ryze" to "SKT Ryze Skin Spotlight - League of Legends",
+        "SKT T1 Azir" to "SKT Azir Skin Spotlight - League of Legends",
+        "SKT T1 Kalista" to "SKT Kalista Skin Spotlight - League of Legends",
+        "SKT T1 Alistar" to "SKT Alistar Skin Spotlight - League of Legends",
+        "SKT T1 Syndra" to "SKT T1 Syndra Skin Spotlight - League of Legends",
+      )
+    for ((target, title) in cases) {
+      assertTrue(
+        "$target should match $title",
+        SpotlightMatching.matchesTargetSkin(title, target, sktSkins),
+      )
+    }
+  }
+
+  @Test
+  fun `keeps T1 when the skin is not an SKT skin`() {
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Xin Zhao Skin Spotlight - League of Legends",
+        "T1 Xin Zhao",
+        listOf("T1 Xin Zhao"),
+      )
+    )
+  }
+
+  @Test
+  fun `rejects Paragon chroma videos for SKT skins`() {
+    assertTrue(
+      SpotlightMatching.isChromaVariant(
+        "Paragon Chroma SKT T1 Syndra Skin Spotlight - Pre-Release - PBE Preview - League of Legends"
+      )
+    )
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Paragon Chroma SKT T1 Syndra Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "SKT T1 Syndra",
+        sktSkins,
+      )
+    )
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Paragon Chroma SKT T1 Ryze Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "SKT T1 Ryze",
+        sktSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `prefers the original SKT spotlight over the Paragon chroma`() {
+    val paragonSyndra =
+      VideoCandidate(
+        "paragon0000",
+        "Paragon Chroma SKT T1 Syndra Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "1mo ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val syndra =
+      VideoCandidate(
+        "syndra00000",
+        "SKT T1 Syndra Skin Spotlight - League of Legends",
+        "8y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val paragonRyze =
+      VideoCandidate(
+        "paragon0001",
+        "Paragon Chroma SKT T1 Ryze Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "1mo ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val ryze =
+      VideoCandidate(
+        "ryze0000000",
+        "SKT Ryze Skin Spotlight - League of Legends",
+        "8y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    assertEquals(
+      "syndra00000",
+      SpotlightMatching.best(listOf(paragonSyndra, syndra), "SKT T1 Syndra", sktSkins)?.videoId,
+    )
+    assertEquals(
+      "ryze0000000",
+      SpotlightMatching.best(listOf(paragonRyze, ryze), "SKT T1 Ryze", sktSkins)?.videoId,
+    )
+  }
+
+  @Test
+  fun `matches Nunu skins when YouTube omits Willump`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Sasquatch Nunu (2018) Skin Spotlight - League of Legends",
+        "Sasquatch Nunu & Willump",
+        nunuSkins,
+      )
+    )
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Nunu Bot (2018) Skin Spotlight - League of Legends",
+        "Nunu & Willump Bot",
+        nunuSkins,
+      )
+    )
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Space Groove Nunu Skin Spotlight - League of Legends",
+        "Space Groove Nunu & Willump",
+        nunuSkins,
+      )
+    )
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Sasquatch Nunu Skin Spotlight - League of Legends",
+        "Workshop Nunu & Willump",
+        nunuSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `matches Nunu and Beelump without treating it as Willump`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "Nunu & Beelump Skin Spotlight - League of Legends",
+        "Nunu & Beelump",
+        nunuSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `matches KDA Firestarter when YouTube omits Ignition`() {
+    assertTrue(
+      SpotlightMatching.matchesTargetSkin(
+        "K/DA FIRESTARTER Akali Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "K/DA FIRESTARTER Ignition Akali",
+        akaliSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `does not show the Firestarter video for KDA Akali`() {
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "K/DA FIRESTARTER Akali Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "K/DA Akali",
+        akaliSkins,
+      )
+    )
+  }
+
+  @Test
+  fun `prefers the KDA Akali spotlight over the Firestarter video`() {
+    val firestarter =
+      VideoCandidate(
+        "fire0000000",
+        "K/DA FIRESTARTER Akali Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "1mo ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val kda =
+      VideoCandidate(
+        "kda00000000",
+        "K/DA Akali Skin Spotlight - League of Legends",
+        "8y ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val best = SpotlightMatching.best(listOf(firestarter, kda), "K/DA Akali", akaliSkins)
+    assertEquals("kda00000000", best?.videoId)
+  }
+
+  @Test
+  fun `prefers the Firestarter spotlight over special interactions`() {
+    val interactions =
+      VideoCandidate(
+        "int00000000",
+        "K/DA FIRESTARTER Akali Special Interactions - Full Voice English",
+        "1mo ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val spotlight =
+      VideoCandidate(
+        "spot0000000",
+        "K/DA FIRESTARTER Akali Skin Spotlight - Pre-Release - PBE Preview - League of Legends",
+        "1mo ago",
+        VideoSource.INDIVIDUAL,
+      )
+    val best =
+      SpotlightMatching.best(
+        listOf(interactions, spotlight),
+        "K/DA FIRESTARTER Ignition Akali",
+        akaliSkins,
+      )
+    assertEquals("spot0000000", best?.videoId)
   }
 }

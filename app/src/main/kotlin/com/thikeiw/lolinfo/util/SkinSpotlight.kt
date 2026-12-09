@@ -17,21 +17,34 @@ object SpotlightUrls {
   /** Excluye skins de Teamfight Tactics (Chibi/Unbound) de las búsquedas. */
   private const val TFT_EXCLUSIONS = " -unbound -chibi"
 
+  /** Nombres que SkinSpotlights abrevia en YouTube. */
+  private val SEARCH_ALIASES = listOf("Nunu & Willump" to "Nunu")
+
   /** Construye la consulta de búsqueda para un skin, omitiendo el nombre del campeón si es redundante. */
-  fun queryOf(championName: String, skinName: String): String =
-    if (skinName.contains(championName, ignoreCase = true)) skinName
-    else "$championName $skinName"
+  fun queryOf(championName: String, skinName: String): String {
+    val champion = applySearchAliases(championName)
+    val skin = applySearchAliases(skinName)
+    return if (skin.contains(champion, ignoreCase = true)) skin else "$champion $skin"
+  }
 
   /** URL de búsqueda dentro del canal de SkinSpotlights (solo se renderiza bien en escritorio). */
-  fun searchUrl(query: String): String = CHANNEL_SEARCH_PREFIX + encode(query + TFT_EXCLUSIONS)
+  fun searchUrl(query: String): String =
+    CHANNEL_SEARCH_PREFIX + encode(applySearchAliases(query) + TFT_EXCLUSIONS)
 
   /** Búsqueda global de YouTube filtrada a playlists (para descubrir la playlist del campeón). */
   fun playlistSearchUrl(championName: String): String =
-    YOUTUBE_SEARCH_PREFIX + encode("$championName SkinSpotlights$TFT_EXCLUSIONS") + PLAYLISTS_ONLY
+    YOUTUBE_SEARCH_PREFIX +
+      encode(applySearchAliases("$championName SkinSpotlights") + TFT_EXCLUSIONS) +
+      PLAYLISTS_ONLY
 
   /** URL de una playlist concreta de YouTube. */
   fun playlistUrl(playlistId: String): String =
     "https://www.youtube.com/playlist?list=" + encode(playlistId)
+
+  private fun applySearchAliases(value: String): String =
+    SEARCH_ALIASES.fold(value) { result, (from, to) ->
+      result.replace(from, to, ignoreCase = true)
+    }
 
   private fun encode(value: String): String =
     try {

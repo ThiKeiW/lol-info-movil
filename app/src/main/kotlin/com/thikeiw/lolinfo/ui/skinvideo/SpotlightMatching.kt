@@ -53,11 +53,26 @@ object SpotlightMatching {
   /** Marcadores de contenido de Teamfight Tactics, que no son skins de LoL. */
   private val tftTokens = setOf("unbound", "chibi", "tft")
 
+  /** Variantes de croma que el catálogo no ofrece como skins independientes. */
+  private val chromaTokens = setOf("chroma", "chromas", "paragon")
+
+  /** Cualificadores que SkinSpotlights suele omitir en el título del vídeo. */
+  private val contextualIgnoredQualifiers =
+    setOf("arcane", "dr", "doctor", "t1", "ignition")
+
+  /** Parte del nombre que YouTube omite incluso en nombres cortos. */
+  private val alwaysIgnoredQualifiers = setOf("willump")
+
   private val compilationPhrases =
     listOf(
       "all skins", "all skin", "every skin", "skins comparison",
-      "skin comparison", "comparison",
+      "skin comparison", "comparison", "skins spotlight",
     )
+
+  private val allSkinsRegex = Regex("""\ball\b.*\bskins?\b""")
+  private val updateRegex =
+    Regex("""\b(vfx|visual\s+effects?|texture|gameplay|sfx|sound|audio)\s+update\b""")
+  private val skinSpotlightPhrase = "skin spotlight"
 
   private val wildRiftPhrases = listOf("wild rift", "wildrift")
 
@@ -73,44 +88,64 @@ object SpotlightMatching {
 
   fun compact(value: String): String = normalize(value).replace(" ", "")
 
+  private fun requiredTokens(value: String): List<String> {
+    val all = tokens(value)
+    val optional = mutableSetOf<String>().apply { addAll(alwaysIgnoredQualifiers) }
+    if (all.size > 2) {
+      optional.addAll(contextualIgnoredQualifiers)
+      if ("skt" !in all) optional.remove("t1")
+      if ("firestarter" !in all) optional.remove("ignition")
+    }
+    return all.filterNot { it in optional }
+  }
+
   fun isCompilation(title: String): Boolean {
     val norm = normalize(title)
-    return compilationPhrases.any { norm.contains(it) }
+    if (compilationPhrases.any { norm.contains(it) }) return true
+    val hasSpotlight = norm.contains(skinSpotlightPhrase)
+    if (!hasSpotlight && allSkinsRegex.containsMatchIn(norm)) return true
+    if (!hasSpotlight && updateRegex.containsMatchIn(norm)) return true
+    return false
   }
 
   /** Descarta "Chibi", "Unbound" y contenido TFT, que no corresponden a skins de LoL. */
   fun isTftVariant(title: String): Boolean = tokens(title).any { it in tftTokens }
+
+  /** Descarta vídeos de cromas, incluidos los "Paragon Chroma" de las skins SKT. */
+  fun isChromaVariant(title: String): Boolean = tokens(title).any { it in chromaTokens }
 
   fun matchesTargetSkin(
     title: String,
     targetSkinName: String,
     allSkinNames: List<String>,
   ): Boolean {
-    if (isTftVariant(title)) return false
-    val targetNorm = normalize(targetSkinName)
-    if (targetNorm.isBlank()) return false
+    if (isTftVariant(title) || isChromaVariant(title)) return false
     val titleNorm = normalize(title)
     if (titleNorm.isBlank()) return false
-    val targetTokens = targetNorm.split(' ').filter { it.isNotBlank() }
-    val targetCompact = targetNorm.replace(" ", "")
-    if (targetTokens.isEmpty() || targetCompact.isBlank()) return false
+    val targetTokens = tokens(targetSkinName)
+    val targetRequired = requiredTokens(targetSkinName)
+    if (targetRequired.isEmpty()) return false
 
-    val titleTokens = titleNorm.split(' ').toSet()
+    val targetCompact = targetRequired.joinToString("")
+    val targetCounts = targetRequired.groupingBy { it }.eachCount()
+    val titleCounts = tokens(title).groupingBy { it }.eachCount()
     val titleCompact = titleNorm.replace(" ", "")
-    val tokenMatch = targetTokens.all { it in titleTokens }
+    val tokenMatch = targetCounts.all { (token, count) -> (titleCounts[token] ?: 0) >= count }
     val compactMatch = titleCompact.contains(targetCompact)
     if (!tokenMatch && !compactMatch) return false
     if (hasForeignParenthetical(title, targetTokens)) return false
 
     // Si otra skin real encaja y es más específica, el video pertenece a esa skin.
     for (other in allSkinNames) {
-      val otherNorm = normalize(other)
-      if (otherNorm.isBlank() || otherNorm == targetNorm) continue
-      val otherTokens = otherNorm.split(' ').filter { it.isNotBlank() }
-      val otherCompact = otherNorm.replace(" ", "")
-      val otherMatches = otherTokens.all { it in titleTokens } || titleCompact.contains(otherCompact)
+      val otherRequired = requiredTokens(other)
+      if (otherRequired.isEmpty() || otherRequired.sorted() == targetRequired.sorted()) continue
+      val otherCompact = otherRequired.joinToString("")
+      val otherCounts = otherRequired.groupingBy { it }.eachCount()
+      val otherMatches =
+        otherCounts.all { (token, count) -> (titleCounts[token] ?: 0) >= count } ||
+          titleCompact.contains(otherCompact)
       if (!otherMatches) continue
-      if (otherTokens.size > targetTokens.size || otherCompact.length > targetCompact.length) {
+      if (otherRequired.size > targetRequired.size || otherCompact.length > targetCompact.length) {
         return false
       }
     }
@@ -129,7 +164,9 @@ object SpotlightMatching {
       .filter { matchesTargetSkin(it.title, targetSkinName, allSkinNames) }
       .distinctBy { it.videoId }
       .sortedWith(
-        compareBy<VideoCandidate> { ageInMonths(it) }
+        compareBy<VideoCandidate> { if (isSpotlight(it)) 0 else 1 }
+          .thenBy { ageInMonths(it) }
+          .thenBy { qualityPenalty(it) }
           .thenBy { if (it.source == VideoSource.INDIVIDUAL) 0 else 1 }
       )
       .firstOrNull()
@@ -185,6 +222,19 @@ object SpotlightMatching {
       if (extra.isNotEmpty()) return true
     }
     return false
+  }
+
+  private fun isSpotlight(candidate: VideoCandidate): Boolean =
+    normalize(candidate.title).contains("spotlight")
+
+  private fun qualityPenalty(candidate: VideoCandidate): Int {
+    val titleTokens = tokens(candidate.title).toSet()
+    val isPreview =
+      "old" in titleTokens ||
+        "teaser" in titleTokens ||
+        "pbe" in titleTokens ||
+        ("pre" in titleTokens && "release" in titleTokens)
+    return if (isPreview) 1 else 0
   }
 
   private fun ageInMonths(candidate: VideoCandidate): Int {

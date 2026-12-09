@@ -38,6 +38,22 @@ class SkinSpotlightTest {
   }
 
   @Test
+  fun `uses Nunu for search when champion is Nunu and Willump`() {
+    assertEquals(
+      "https://www.youtube.com/@SkinSpotlights/search?query=Sasquatch+Nunu+-unbound+-chibi",
+      skinSpotlightUrl("Nunu & Willump", "Sasquatch Nunu & Willump"),
+    )
+  }
+
+  @Test
+  fun `uses Nunu for playlist search when champion is Nunu and Willump`() {
+    assertEquals(
+      "https://www.youtube.com/results?search_query=Nunu+SkinSpotlights+-unbound+-chibi&sp=EgIQAw%3D%3D",
+      SpotlightUrls.playlistSearchUrl("Nunu & Willump"),
+    )
+  }
+
+  @Test
   fun `builds a playlist url`() {
     assertEquals(
       "https://www.youtube.com/playlist?list=PLrum9hQsVLkJ4gRM7sa1niA4KYIF0-WLC",
