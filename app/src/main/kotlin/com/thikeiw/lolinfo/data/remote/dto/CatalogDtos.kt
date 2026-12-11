@@ -45,6 +45,8 @@ data class CdragonSkinDto(
   val name: String = "",
   val isBase: Boolean = false,
   val skinClassification: String = "",
+  val splashPath: String = "",
+  val loadScreenPath: String = "",
   val rarity: String = "",
   val isLegacy: Boolean = false,
   val skinLines: List<CdragonSkinLineRef>? = null,

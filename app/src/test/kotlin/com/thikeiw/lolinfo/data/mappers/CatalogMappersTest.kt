@@ -114,6 +114,46 @@ class CatalogMappersTest {
   }
 
   @Test
+  fun `uses CommunityDragon art paths when available`() {
+    val skins =
+      buildSkinEntities(
+        champions = listOf(aatrox),
+        cdragonSkins =
+          mapOf(
+            "266027" to
+              skin(266027, "Aatrox Mítico", "kMythic").copy(
+                splashPath =
+                  "/lol-game-data/assets/ASSETS/Characters/Aatrox/Skins/Skin27/Images/aatrox_splash_centered_27.jpg",
+                loadScreenPath =
+                  "/lol-game-data/assets/ASSETS/Characters/Aatrox/Skins/Skin27/AatroxLoadscreen_27.jpg",
+              )
+          ),
+        skinLineNames = emptyMap(),
+      )
+
+    val result = skins.single()
+    assertEquals(
+      "$CDRAGON_CDN/assets/characters/aatrox/skins/skin27/images/aatrox_splash_centered_27.jpg",
+      result.splashUrl,
+    )
+    assertEquals(
+      "$CDRAGON_CDN/assets/characters/aatrox/skins/skin27/aatroxloadscreen_27.jpg",
+      result.loadingUrl,
+    )
+  }
+
+  @Test
+  fun `normalizes Invictus Gaming skin names to iG`() {
+    assertEquals("iG Fiora", normalizeSkinDisplayName("Fiora Invictus Gaming"))
+    assertEquals(
+      "iG Fiora (Tenfold Triumph)",
+      normalizeSkinDisplayName("Fiora Invictus Gaming (Tenfold Triumph)"),
+    )
+    assertEquals("iG Kai'Sa", normalizeSkinDisplayName("Invictus Gaming Kai'Sa"))
+    assertEquals("Blackfrost Anivia", normalizeSkinDisplayName("Blackfrost Anivia"))
+  }
+
+  @Test
   fun `keeps real skins with rarity and theme names`() {
     val skins =
       buildSkinEntities(

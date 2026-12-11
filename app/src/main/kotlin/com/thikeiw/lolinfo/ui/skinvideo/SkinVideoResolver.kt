@@ -66,7 +66,11 @@ constructor(
     val individual =
       attempt { searchIndividual(info.targetSkinName) }.getOrNull()
         ?: return SkinVideoResolution.WebFallback(SpotlightUrls.searchUrl(info.targetSkinName))
-    val best = SpotlightMatching.best(individual, info.targetSkinName, info.allSkinNames)
+    findBest(info, individual)?.let { return SkinVideoResolution.Found(it.videoId) }
+
+    // YouTube a veces omite el vídeo exacto al añadir "-unbound -chibi" a la consulta.
+    val relaxed = attempt { searchIndividual(info.targetSkinName, excludeTft = false) }.getOrNull()
+    val best = relaxed?.let { findBest(info, it) }
     return best?.let { SkinVideoResolution.Found(it.videoId) } ?: SkinVideoResolution.NotFound
   }
 
@@ -78,16 +82,28 @@ constructor(
       val playlistDeferred = async { attempt { playlistVideos(info) } }
       val individual = individualDeferred.await().getOrNull()
       val playlist = playlistDeferred.await().getOrNull().orEmpty()
+
+      findBest(info, individual.orEmpty() + playlist)?.let {
+        return@coroutineScope SkinVideoResolution.Found(it.videoId)
+      }
+
+      val relaxed =
+        attempt { searchIndividual(info.targetSkinName, excludeTft = false) }.getOrNull()
+      val best = relaxed?.let { findBest(info, it + playlist) }
+      best?.let { return@coroutineScope SkinVideoResolution.Found(it.videoId) }
+
       if (individual == null) {
-        val best = SpotlightMatching.best(playlist, info.targetSkinName, info.allSkinNames)
-        best?.let { SkinVideoResolution.Found(it.videoId) }
-          ?: SkinVideoResolution.WebFallback(SpotlightUrls.searchUrl(info.targetSkinName))
+        SkinVideoResolution.WebFallback(SpotlightUrls.searchUrl(info.targetSkinName))
       } else {
-        val best =
-          SpotlightMatching.best(individual + playlist, info.targetSkinName, info.allSkinNames)
-        best?.let { SkinVideoResolution.Found(it.videoId) } ?: SkinVideoResolution.NotFound
+        SkinVideoResolution.NotFound
       }
     }
+
+  private fun findBest(
+    info: EnglishSkinInfo,
+    candidates: List<VideoCandidate>,
+  ): VideoCandidate? =
+    SpotlightMatching.best(candidates, info.targetSkinName, info.allSkinNames)
 
   private suspend fun playlistVideos(info: EnglishSkinInfo): List<VideoCandidate> {
     val cached = playlistCache[info.championName]
@@ -111,8 +127,11 @@ constructor(
     return page.videos.map { it.copy(source = VideoSource.PLAYLIST) }
   }
 
-  private fun searchIndividual(skinName: String): List<VideoCandidate> {
-    val html = fetch(SpotlightUrls.searchUrl(skinName))
+  private fun searchIndividual(
+    skinName: String,
+    excludeTft: Boolean = true,
+  ): List<VideoCandidate> {
+    val html = fetch(SpotlightUrls.searchUrl(skinName, excludeTft))
     val page = YtInitialDataParser.parse(html, json)
     return page.videos.map { it.copy(source = VideoSource.INDIVIDUAL) }
   }

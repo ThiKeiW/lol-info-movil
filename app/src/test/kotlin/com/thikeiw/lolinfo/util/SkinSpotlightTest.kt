@@ -30,6 +30,14 @@ class SkinSpotlightTest {
   }
 
   @Test
+  fun `can retry channel search without TFT exclusions`() {
+    assertEquals(
+      "https://www.youtube.com/@SkinSpotlights/search?query=Nightbringer+Yasuo",
+      SpotlightUrls.searchUrl("Nightbringer Yasuo", excludeTft = false),
+    )
+  }
+
+  @Test
   fun `builds the playlist search url filtered to playlists`() {
     assertEquals(
       "https://www.youtube.com/results?search_query=Alistar+SkinSpotlights+-unbound+-chibi&sp=EgIQAw%3D%3D",

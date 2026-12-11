@@ -91,6 +91,16 @@ class SpotlightMatchingTest {
       "K/DA FIRESTARTER Ignition Akali",
     )
 
+  private val igSkins =
+    listOf(
+      "iG Fiora",
+      "iG Camille",
+      "iG Rakan",
+      "iG Kai'Sa",
+      "iG LeBlanc",
+      "iG Irelia",
+    )
+
   @Test
   fun `does not match the more specific Black Alistar Modern video`() {
     assertFalse(
@@ -216,6 +226,35 @@ class SpotlightMatchingTest {
         "KDA ALL OUT Akali Skin Spotlight",
         "K/DA Akali",
         listOf("K/DA Akali", "K/DA ALL OUT Akali"),
+      )
+    )
+  }
+
+  @Test
+  fun `matches iG skins when YouTube spells Invictus Gaming`() {
+    val cases =
+      listOf(
+        "iG Fiora" to "Invictus Gaming Fiora Skin Spotlight - League of Legends",
+        "iG Camille" to "Invictus Gaming Camille Skin Spotlight - League of Legends",
+        "iG Rakan" to "Invictus Gaming Rakan Skin Spotlight - League of Legends",
+        "iG Kai'Sa" to "Invictus Gaming Kai'Sa Skin Spotlight - League of Legends",
+        "iG LeBlanc" to "iG LeBlanc Skin Spotlight - League of Legends",
+      )
+    for ((target, title) in cases) {
+      assertTrue(
+        "$target should match $title",
+        SpotlightMatching.matchesTargetSkin(title, target, igSkins),
+      )
+    }
+  }
+
+  @Test
+  fun `does not match another iG skin`() {
+    assertFalse(
+      SpotlightMatching.matchesTargetSkin(
+        "Invictus Gaming Camille Skin Spotlight - League of Legends",
+        "iG Fiora",
+        igSkins,
       )
     )
   }

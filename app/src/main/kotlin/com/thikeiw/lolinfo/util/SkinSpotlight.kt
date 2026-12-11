@@ -28,8 +28,9 @@ object SpotlightUrls {
   }
 
   /** URL de búsqueda dentro del canal de SkinSpotlights (solo se renderiza bien en escritorio). */
-  fun searchUrl(query: String): String =
-    CHANNEL_SEARCH_PREFIX + encode(applySearchAliases(query) + TFT_EXCLUSIONS)
+  fun searchUrl(query: String, excludeTft: Boolean = true): String =
+    CHANNEL_SEARCH_PREFIX +
+      encode(applySearchAliases(query) + if (excludeTft) TFT_EXCLUSIONS else "")
 
   /** Búsqueda global de YouTube filtrada a playlists (para descubrir la playlist del campeón). */
   fun playlistSearchUrl(championName: String): String =

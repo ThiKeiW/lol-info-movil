@@ -194,7 +194,7 @@ fun SkinVideoOverlay(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Column(modifier = Modifier.weight(1f)) {
+              Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(
                   text = skinName,
                   style = MaterialTheme.typography.titleMedium,

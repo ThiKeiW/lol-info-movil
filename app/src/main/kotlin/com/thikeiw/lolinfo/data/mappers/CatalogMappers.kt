@@ -7,8 +7,11 @@ import com.thikeiw.lolinfo.data.remote.dto.CdragonSkinDto
 import com.thikeiw.lolinfo.data.remote.dto.ChampionSummaryDto
 import com.thikeiw.lolinfo.domain.model.Champion
 import com.thikeiw.lolinfo.domain.model.Skin
+import java.util.Locale
 
 const val DDRAGON_CDN = "https://ddragon.leagueoflegends.com/cdn"
+const val CDRAGON_CDN =
+  "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default"
 
 fun championKeyOf(skinId: Int): Int = skinId / 1000
 
@@ -17,6 +20,32 @@ fun skinNumOf(skinId: Int): Int = skinId % 1000
 fun splashUrl(championId: String, num: Int): String = "$DDRAGON_CDN/img/champion/splash/${championId}_$num.jpg"
 
 fun loadingUrl(championId: String, num: Int): String = "$DDRAGON_CDN/img/champion/loading/${championId}_$num.jpg"
+
+/**
+ * CommunityDragon expone rutas internas del juego con mayúsculas y el prefijo `lol-game-data`;
+ * el CDN público usa todo en minúsculas. Cuando la ruta falta, se conserva el fallback de DDragon.
+ */
+fun cdragonAssetUrl(path: String): String? {
+  if (path.isBlank()) return null
+  var relative =
+    path
+      .substringAfter("/lol-game-data/", path)
+      .removePrefix("/")
+      .lowercase(Locale.ROOT)
+  while (relative.startsWith("assets/")) {
+    relative = relative.removePrefix("assets/")
+  }
+  return "$CDRAGON_CDN/assets/$relative"
+}
+
+/** CDragon traduce "iG" como "Invictus Gaming" en algunos locales; la UI mantiene la marca corta. */
+fun normalizeSkinDisplayName(name: String): String {
+  val marker = "Invictus Gaming"
+  if (!name.contains(marker, ignoreCase = true)) return name
+  val before = name.substringBefore(marker, "").trim().trimEnd('-', ':', ',')
+  val after = name.substringAfter(marker, "").trim()
+  return listOf("iG", before, after).filter { it.isNotBlank() }.joinToString(" ")
+}
 
 fun championImageUrl(version: String, championId: String): String =
   "$DDRAGON_CDN/$version/img/champion/$championId.png"
@@ -117,7 +146,11 @@ fun buildSkinEntities(
         if (!isRealSkin && num != 0) return@mapNotNull null
 
         val displayName =
-          if (num == 0) champion.name else dto.name.ifBlank { "${champion.name} #$num" }
+          if (num == 0) {
+            champion.name
+          } else {
+            normalizeSkinDisplayName(dto.name.ifBlank { "${champion.name} #$num" })
+          }
 
         SkinEntity(
           id = dto.id,
@@ -131,8 +164,8 @@ fun buildSkinEntities(
               .mapNotNull { skinLineNames[it.id] }
               .filter { it.isNotBlank() }
               .distinct(),
-          splashUrl = splashUrl(champion.id, num),
-          loadingUrl = loadingUrl(champion.id, num),
+          splashUrl = cdragonAssetUrl(dto.splashPath) ?: splashUrl(champion.id, num),
+          loadingUrl = cdragonAssetUrl(dto.loadScreenPath) ?: loadingUrl(champion.id, num),
           priceRp = if (num == 0) null else prices[dto.id]?.rp,
           priceMe = if (num == 0) null else prices[dto.id]?.me,
           priceBe = if (num == 0) null else prices[dto.id]?.be,

@@ -69,6 +69,6 @@ class CatalogPreferences @Inject constructor(@ApplicationContext private val con
   }
 
   companion object {
-    const val CATALOG_SCHEMA = 5
+    const val CATALOG_SCHEMA = 6
   }
 }

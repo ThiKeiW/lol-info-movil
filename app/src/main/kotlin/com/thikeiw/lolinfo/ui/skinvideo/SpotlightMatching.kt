@@ -32,6 +32,7 @@ data class PlaylistCandidate(
 object SpotlightMatching {
   private val combiningMarks = Regex("""\p{Mn}+""")
   private val nonAlphanumeric = Regex("[^a-z0-9]+")
+  private val invictusGaming = Regex("""\binvictus\s*gaming\b""")
   private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
   private val parentheticalRegex = Regex("""\(([^)]*)\)""")
   private val publishedRegex =
@@ -81,6 +82,7 @@ object SpotlightMatching {
       .replace(combiningMarks, "")
       .lowercase(Locale.ROOT)
       .replace(nonAlphanumeric, " ")
+      .replace(invictusGaming, "ig")
       .trim()
 
   fun tokens(value: String): List<String> =
