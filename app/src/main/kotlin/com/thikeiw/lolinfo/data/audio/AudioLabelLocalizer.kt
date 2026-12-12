@@ -33,6 +33,20 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     if (trimmed.startsWith(FIRST_ENCOUNTER, ignoreCase = true)) {
       return localizeFirstEncounter(dto, trimmed, spanish)
     }
+    // Las referencias con skin (SkinNN) siempre son interacciones, nunca habilidades; se resuelven
+    // antes del filtro de habilidades para no chocar con nombres de campeón (p. ej. "Miss Fortune").
+    if (KILL_WITH_SKIN.matches(trimmed)) {
+      return localizeKill(dto, trimmed, spanish)
+    }
+    ATTACK_SKIN_REF.matchEntire(trimmed)?.let { match ->
+      return localizeSkinReference(dto, trimmed, spanish, match, "Ataque a", "Attack")
+    }
+    ASSIST_SKIN_REF.matchEntire(trimmed)?.let { match ->
+      return localizeSkinReference(dto, trimmed, spanish, match, "Asistencia a", "Assist")
+    }
+    if (MOVE_FIRST_REFERENCE.matchEntire(trimmed)?.groupValues?.get(3)?.isNotBlank() == true) {
+      return localizeMoveFirst(dto, trimmed, spanish)
+    }
     if (isAbilityLabel(trimmed)) return label
     if (trimmed.startsWith(KILL_PREFIX, ignoreCase = true)) {
       return localizeKill(dto, trimmed, spanish)
@@ -141,6 +155,26 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     return "$prefix $display"
   }
 
+  private suspend fun localizeSkinReference(
+    dto: LolSoundLineDto,
+    label: String,
+    spanish: Boolean,
+    match: MatchResult,
+    spanishPrefix: String,
+    englishPrefix: String,
+  ): String {
+    val championName = match.groupValues[1].trim()
+    val skinNum = match.groupValues[2].toIntOrNull()
+
+    val champion = resolveChampion(dto.referenceCode, championName)
+    val skinName = resolveSkinName(champion, skinNum)
+    val display = skinName ?: champion?.name
+    if (display == null) {
+      return if (spanish) "$spanishPrefix ${translateDescriptor(championName)}" else label
+    }
+    return if (spanish) "$spanishPrefix $display" else "$englishPrefix $display"
+  }
+
   private fun isGenericKill(suffix: String): Boolean =
     suffix.lowercase(Locale.ROOT) in GENERIC_KILL_SUFFIXES ||
       KILL_COUNT.matches("Kill $suffix")
@@ -239,6 +273,9 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     ATTACK_TARGET.matchEntire(trimmed)?.let {
       return "Ataque a ${translateDescriptor(it.groupValues[1].trim())}"
     }
+    ASSIST_TARGET.matchEntire(trimmed)?.let {
+      return "Asistencia a ${translateDescriptor(it.groupValues[1].trim())}"
+    }
     RECALL_TARGET.matchEntire(trimmed)?.let {
       return "Retirada ${translateDescriptor(it.groupValues[1].trim())}"
     }
@@ -293,7 +330,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
       )
     val SPELL_WORD = Regex("\\bSpell\\b", RegexOption.IGNORE_CASE)
     val ULTIMATE_WORD = Regex("\\bUltimate\\b", RegexOption.IGNORE_CASE)
-    val HIT_MISS_WORD = Regex("\\b(hit|miss|Missile)\\b", RegexOption.IGNORE_CASE)
+    val HIT_MISS_WORD = Regex("\\b(hit|missile)\\b", RegexOption.IGNORE_CASE)
     val CAST_WORD = Regex("\\bcast\\b", RegexOption.IGNORE_CASE)
 
     val BASIC_ATTACK_PASSIVE =
@@ -311,6 +348,11 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
         RegexOption.IGNORE_CASE,
       )
     val ATTACK_TARGET = Regex("^attack\\s+(.+)$", RegexOption.IGNORE_CASE)
+    val ASSIST_TARGET = Regex("^assist\\s+(.+)$", RegexOption.IGNORE_CASE)
+    val ATTACK_SKIN_REF =
+      Regex("^attack\\s+(.+?)\\s+skin[\\s_]?(\\d+)\\s*$", RegexOption.IGNORE_CASE)
+    val ASSIST_SKIN_REF =
+      Regex("^assist\\s+(.+?)\\s+skin[\\s_]?(\\d+)\\s*$", RegexOption.IGNORE_CASE)
     val RECALL_TARGET = Regex("^recall\\s+(.+)$", RegexOption.IGNORE_CASE)
     val RESPAWN_TARGET = Regex("^respawn\\s+(.+)$", RegexOption.IGNORE_CASE)
     val RECEIVE_TARGET = Regex("^receive\\s+(.+)$", RegexOption.IGNORE_CASE)

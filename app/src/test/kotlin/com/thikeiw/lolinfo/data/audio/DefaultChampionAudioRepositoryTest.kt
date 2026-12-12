@@ -157,6 +157,118 @@ class DefaultChampionAudioRepositoryTest {
     )
   }
 
+  @Test
+  fun `resolves attack and assist skin references in es_MX`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "a.m4a",
+          label = "Attack Akali Skin61",
+          category = "Attack",
+          url = "https://lolsound.com/a.m4a",
+        ),
+        LolSoundLineDto(
+          id = 3,
+          name = "b.m4a",
+          label = "Assist Akali Skin61",
+          category = "Other",
+          url = "https://lolsound.com/b.m4a",
+          referenceCode = "akali",
+        ),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("Ataque a Star Guardian Akali", "Asistencia a Star Guardian Akali"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `resolves attack and assist skin references in english`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(
+          id = 2,
+          name = "a.m4a",
+          label = "Attack Akali Skin61",
+          category = "Attack",
+          url = "https://lolsound.com/a.m4a",
+        ),
+        LolSoundLineDto(
+          id = 3,
+          name = "b.m4a",
+          label = "Assist Akali Skin61",
+          category = "Other",
+          url = "https://lolsound.com/b.m4a",
+          referenceCode = "akali",
+        ),
+      ),
+    )
+    val repo = repo(service, locale = "en_US")
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("Attack Star Guardian Akali", "Assist Star Guardian Akali"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `resolves Miss Fortune references even without lolsound referenceCode in es_MX`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "k.m4a", "Kill Miss Fortune Skin15", "Other", "https://lolsound.com/k.m4a"),
+        LolSoundLineDto(3, "f.m4a", "First Encounter Miss Fortune Skin15", "Interactions", "https://lolsound.com/f.m4a"),
+        LolSoundLineDto(4, "a.m4a", "Attack Miss Fortune", "Attack", "https://lolsound.com/a.m4a"),
+        LolSoundLineDto(5, "q.m4a", "Q miss", "Abilities", "https://lolsound.com/q.m4a"),
+        LolSoundLineDto(6, "w.m4a", "W hit", "Abilities", "https://lolsound.com/w.m4a"),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf(
+        "Baja a Star Guardian Miss Fortune",
+        "Primer encuentro Star Guardian Miss Fortune",
+        "Ataque a Miss Fortune",
+        "Q miss",
+        "W hit",
+      ),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `resolves Miss Fortune references in english`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "k.m4a", "Kill Miss Fortune Skin15", "Other", "https://lolsound.com/k.m4a"),
+        LolSoundLineDto(3, "f.m4a", "First Encounter Miss Fortune Skin15", "Interactions", "https://lolsound.com/f.m4a"),
+        LolSoundLineDto(4, "a.m4a", "Attack Miss Fortune", "Attack", "https://lolsound.com/a.m4a"),
+      ),
+    )
+    val repo = repo(service, locale = "en_US")
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf(
+        "Kill Star Guardian Miss Fortune",
+        "First Encounter Star Guardian Miss Fortune",
+        "Attack Miss Fortune",
+      ),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
   private fun repo(
     service: LolSoundAudioService,
     source: ChampionAudioChampionSource = FakeChampionSource(),
@@ -186,9 +298,22 @@ class DefaultChampionAudioRepositoryTest {
   }
 
   private class FakeChampionSource : ChampionAudioChampionSource {
-    override suspend fun champion(id: String) = ChampionAudioChampion(id, 84, "Akali", "15.1.1")
-    override suspend fun champions() = listOf(ChampionAudioChampion("Akali", 84, "Akali", "15.1.1"))
-    override suspend fun skins(championId: String) = listOf(Skin(id=84000, championId="Akali", num=0, name="Akali", rarity="kNoRarity", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"), Skin(id=84061, championId="Akali", num=61, name="Star Guardian Akali", rarity="kEpic", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"))
+    override suspend fun champion(id: String) =
+      if (id.equals("MissFortune", ignoreCase = true)) ChampionAudioChampion("MissFortune", 21, "Miss Fortune", "15.1.1")
+      else ChampionAudioChampion(id, 84, "Akali", "15.1.1")
+    override suspend fun champions() =
+      listOf(
+        ChampionAudioChampion("Akali", 84, "Akali", "15.1.1"),
+        ChampionAudioChampion("MissFortune", 21, "Miss Fortune", "15.1.1"),
+      )
+    override suspend fun skins(championId: String) =
+      if (championId.equals("MissFortune", ignoreCase = true))
+        listOf(
+          Skin(id=21000, championId="MissFortune", num=0, name="Miss Fortune", rarity="kNoRarity", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Miss Fortune"),
+          Skin(id=21015, championId="MissFortune", num=15, name="Star Guardian Miss Fortune", rarity="kEpic", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Miss Fortune"),
+        )
+      else
+        listOf(Skin(id=84000, championId="Akali", num=0, name="Akali", rarity="kNoRarity", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"), Skin(id=84061, championId="Akali", num=61, name="Star Guardian Akali", rarity="kEpic", isLegacy=false, skinLines=emptyList(), splashUrl="", loadingUrl="", championName="Akali"))
   }
 
   private class FakeLocaleSource(private val locale: String) : ChampionAudioLocaleSource {
