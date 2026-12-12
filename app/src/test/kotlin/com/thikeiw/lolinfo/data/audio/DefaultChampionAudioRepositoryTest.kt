@@ -269,17 +269,146 @@ class DefaultChampionAudioRepositoryTest {
     )
   }
 
+  @Test
+  fun `translates thematic first encounters in es_MX`() = runTest {
+    val themes =
+      listOf(
+        "Academy",
+        "Battle Academy",
+        "Arcade",
+        "Arclight",
+        "Arctic Ops",
+        "Battle Boss",
+        "Battlecast",
+        "Dark Star",
+        "Debonair",
+        "Project",
+        "Star Guardian",
+      )
+    val service = FakeLolSoundService(
+      skinLines = themes.mapIndexed { index, theme ->
+        LolSoundLineDto(index + 2, "t$index.m4a", "First Encounter $theme", "Interactions", "https://lolsound.com/t$index.m4a")
+      },
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf(
+        "Primer encuentro Academia",
+        "Primer encuentro Academia de Combate",
+        "Primer encuentro Arcadia: Héroes",
+        "Primer encuentro Arco de Luz",
+        "Primer encuentro operación ártica",
+        "Primer encuentro Arcadia: Subjefes",
+        "Primer encuentro Blindaje Bélico",
+        "Primer encuentro Estrella Oscura",
+        "Primer encuentro Galante",
+        "Primer encuentro PROYECTO",
+        "Primer encuentro Guardianas Estelares temporada 1",
+      ),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `translates themes across other interaction prefixes`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "k.m4a", "Kill Arclight", "Other", "https://lolsound.com/k.m4a"),
+        LolSoundLineDto(3, "a.m4a", "Attack Academy", "Attack", "https://lolsound.com/a.m4a"),
+        LolSoundLineDto(4, "s.m4a", "Assist Star Guardian", "Other", "https://lolsound.com/s.m4a"),
+        LolSoundLineDto(5, "m.m4a", "Move First Enemy Debonair", "Movement", "https://lolsound.com/m.m4a"),
+      ),
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf(
+        "Baja a Arco de Luz",
+        "Ataque a Academia",
+        "Asistencia a Guardianas Estelares temporada 1",
+        "Primer movimiento enemigo Galante",
+      ),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `keeps thematic first encounters in english`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "a.m4a", "First Encounter Academy", "Interactions", "https://lolsound.com/a.m4a"),
+        LolSoundLineDto(3, "b.m4a", "First Encounter Arclight", "Interactions", "https://lolsound.com/b.m4a"),
+      ),
+    )
+    val repo = repo(service, locale = "en_US")
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("First Encounter Academy", "First Encounter Arclight"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `translates soul timer class interactions in es_MX`() = runTest {
+    val classes = listOf("assassin", "fighter", "mage", "marksman", "support", "tank")
+    val service = FakeLolSoundService(
+      skinLines = classes.mapIndexed { index, championClass ->
+        LolSoundLineDto(index + 2, "c$index.m4a", "P soul timer buffactivate $championClass", "Other", "https://lolsound.com/c$index.m4a")
+      },
+    )
+    val repo = repo(service)
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf(
+        "P temporizador de alma (mejora activa): Asesino",
+        "P temporizador de alma (mejora activa): Luchador",
+        "P temporizador de alma (mejora activa): Mago",
+        "P temporizador de alma (mejora activa): Tirador",
+        "P temporizador de alma (mejora activa): Soporte",
+        "P temporizador de alma (mejora activa): Tanque",
+      ),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
+  @Test
+  fun `keeps soul timer class interactions in english`() = runTest {
+    val service = FakeLolSoundService(
+      skinLines = listOf(
+        LolSoundLineDto(2, "a.m4a", "P soul timer buffactivate assassin", "Other", "https://lolsound.com/a.m4a"),
+      ),
+    )
+    val repo = repo(service, locale = "en_US")
+
+    val catalog = repo.load("Akali", 61).getOrThrow()
+
+    assertEquals(
+      setOf("P soul timer buffactivate assassin"),
+      catalog.transcripts(61).toSet(),
+    )
+  }
+
   private fun repo(
     service: LolSoundAudioService,
     source: ChampionAudioChampionSource = FakeChampionSource(),
     locale: String = "es_MX",
+    themeSource: ChampionAudioThemeSource = FakeThemeSource(),
   ): DefaultChampionAudioRepository =
     DefaultChampionAudioRepository(
       service,
       source,
       FakeLocaleSource(locale),
       LolSoundAudioCatalogBuilder(),
-      AudioLabelLocalizer(source),
+      AudioLabelLocalizer(source, themeSource),
     )
 
   private fun ChampionAudioCatalog.transcripts(skinNum: Int): List<String> =
@@ -318,5 +447,29 @@ class DefaultChampionAudioRepositoryTest {
 
   private class FakeLocaleSource(private val locale: String) : ChampionAudioLocaleSource {
     override suspend fun locale(): String = locale
+  }
+
+  private class FakeThemeSource(
+    private val map: Map<String, String> = THEME_MAP,
+  ) : ChampionAudioThemeSource {
+    override suspend fun translations(locale: String): Map<String, String> = map
+
+    companion object {
+      val THEME_MAP: Map<String, String> =
+        linkedMapOf(
+          "Arcade: Heroes" to "Arcadia: Héroes",
+          "Arcade: Battle Bosses" to "Arcadia: Subjefes",
+          "PROJECT" to "PROYECTO",
+          "Star Guardian Season 1" to "Guardianas Estelares temporada 1",
+          "Star Guardian Season 2" to "Guardianas Estelares temporada 2",
+          "Academy" to "Academia",
+          "Debonair" to "Galante",
+          "Arclight" to "Arco de Luz",
+          "Battlecast" to "Blindaje Bélico",
+          "Dark Star" to "Estrella Oscura",
+          "arcticops" to "operación ártica",
+          "Battle Academia" to "Academia de Combate",
+        )
+    }
   }
 }

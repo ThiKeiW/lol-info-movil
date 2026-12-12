@@ -2,6 +2,7 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thikeiw.lolinfo.data.audio.ChampionAudioLocaleSource
 import com.thikeiw.lolinfo.data.audio.ChampionAudioRepository
 import com.thikeiw.lolinfo.domain.model.AudioForm
 import com.thikeiw.lolinfo.domain.model.AudioLine
@@ -64,6 +65,7 @@ data class ChampionAudioUiState(
 @HiltViewModel
 class ChampionAudioViewModel @Inject constructor(
   private val repository: ChampionAudioRepository,
+  private val localeSource: ChampionAudioLocaleSource,
   private val player: AudioPlayer,
 ) : ViewModel() {
 
@@ -71,6 +73,7 @@ class ChampionAudioViewModel @Inject constructor(
   val uiState: StateFlow<ChampionAudioUiState> = _uiState.asStateFlow()
 
   private var loadedChampionId: String? = null
+  private var loadedLocale: String? = null
   private var loadJob: Job? = null
   private val failedLineIds = mutableSetOf<String>()
 
@@ -134,14 +137,21 @@ class ChampionAudioViewModel @Inject constructor(
 
   fun load(championId: String, skinNum: Int, skinName: String) {
     player.setListener(listener)
-    val current = _uiState.value
-    if (loadedChampionId == championId && current.catalog != null && !current.loadError && current.selectedSkinNum == skinNum) {
-      return
-    }
-    loadedChampionId = championId
     loadJob?.cancel()
     loadJob =
       viewModelScope.launch {
+        val locale = localeSource.locale()
+        val current = _uiState.value
+        if (loadedChampionId == championId &&
+          loadedLocale == locale &&
+          current.catalog != null &&
+          !current.loadError &&
+          current.selectedSkinNum == skinNum
+        ) {
+          return@launch
+        }
+        loadedChampionId = championId
+        loadedLocale = locale
         stopPlayback(resetIndex = true)
         _uiState.update {
           ChampionAudioUiState(
@@ -167,6 +177,7 @@ class ChampionAudioViewModel @Inject constructor(
 
   fun retry(championId: String, skinNum: Int, skinName: String) {
     loadedChampionId = null
+    loadedLocale = null
     repository.clearMemory()
     load(championId, skinNum, skinName)
   }

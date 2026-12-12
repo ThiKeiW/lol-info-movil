@@ -5,6 +5,8 @@ import com.thikeiw.lolinfo.data.DefaultCatalogRepository
 import com.thikeiw.lolinfo.data.audio.ChampionAudioChampionSource
 import com.thikeiw.lolinfo.data.audio.ChampionAudioLocaleSource
 import com.thikeiw.lolinfo.data.audio.ChampionAudioRepository
+import com.thikeiw.lolinfo.data.audio.ChampionAudioThemeSource
+import com.thikeiw.lolinfo.data.audio.CommunityDragonChampionAudioThemeSource
 import com.thikeiw.lolinfo.data.audio.DefaultChampionAudioChampionSource
 import com.thikeiw.lolinfo.data.audio.DefaultChampionAudioRepository
 import com.thikeiw.lolinfo.data.audio.PreferencesChampionAudioLocaleSource
@@ -44,4 +46,10 @@ abstract class RepositoryModule {
   abstract fun bindChampionAudioLocaleSource(
     impl: PreferencesChampionAudioLocaleSource,
   ): ChampionAudioLocaleSource
+
+  @Binds
+  @Singleton
+  abstract fun bindChampionAudioThemeSource(
+    impl: CommunityDragonChampionAudioThemeSource,
+  ): ChampionAudioThemeSource
 }

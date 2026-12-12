@@ -16,7 +16,10 @@ import kotlinx.coroutines.sync.withLock
  * contenido propio del juego y no se traducen aquí.
  */
 @Singleton
-class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioChampionSource) {
+class AudioLabelLocalizer @Inject constructor(
+  private val source: ChampionAudioChampionSource,
+  private val themeSource: ChampionAudioThemeSource,
+) {
 
   private val indexMutex = Mutex()
 
@@ -24,6 +27,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
 
   private val skinsCache = ConcurrentHashMap<String, Map<Int, String>>()
   private val skinNameCache = ConcurrentHashMap<Pair<String, Int>, String>()
+  private val themeCache = ConcurrentHashMap<String, Map<String, String>>()
 
   suspend fun localize(dto: LolSoundLineDto, label: String, locale: String): String {
     val spanish = locale.equals(ES_MX, ignoreCase = true)
@@ -31,41 +35,46 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     if (trimmed.isBlank()) return label
 
     if (trimmed.startsWith(FIRST_ENCOUNTER, ignoreCase = true)) {
-      return localizeFirstEncounter(dto, trimmed, spanish)
+      return localizeFirstEncounter(dto, trimmed, locale, spanish)
     }
     // Las referencias con skin (SkinNN) siempre son interacciones, nunca habilidades; se resuelven
     // antes del filtro de habilidades para no chocar con nombres de campeón (p. ej. "Miss Fortune").
     if (KILL_WITH_SKIN.matches(trimmed)) {
-      return localizeKill(dto, trimmed, spanish)
+      return localizeKill(dto, trimmed, locale, spanish)
     }
     ATTACK_SKIN_REF.matchEntire(trimmed)?.let { match ->
-      return localizeSkinReference(dto, trimmed, spanish, match, "Ataque a", "Attack")
+      return localizeSkinReference(dto, trimmed, locale, spanish, match, "Ataque a", "Attack")
     }
     ASSIST_SKIN_REF.matchEntire(trimmed)?.let { match ->
-      return localizeSkinReference(dto, trimmed, spanish, match, "Asistencia a", "Assist")
+      return localizeSkinReference(dto, trimmed, locale, spanish, match, "Asistencia a", "Assist")
     }
     if (MOVE_FIRST_REFERENCE.matchEntire(trimmed)?.groupValues?.get(3)?.isNotBlank() == true) {
-      return localizeMoveFirst(dto, trimmed, spanish)
+      return localizeMoveFirst(dto, trimmed, locale, spanish)
+    }
+    SOUL_TIMER_CLASS.matchEntire(trimmed)?.let { match ->
+      return localizeSoulTimerClass(match, spanish, label)
     }
     if (isAbilityLabel(trimmed)) return label
     if (trimmed.startsWith(KILL_PREFIX, ignoreCase = true)) {
-      return localizeKill(dto, trimmed, spanish)
+      return localizeKill(dto, trimmed, locale, spanish)
     }
     if (trimmed.startsWith(MOVE_FIRST, ignoreCase = true)) {
-      return localizeMoveFirst(dto, trimmed, spanish)
+      return localizeMoveFirst(dto, trimmed, locale, spanish)
     }
-    return if (spanish) translateEventLabel(trimmed) else label
+    return if (spanish) translateEventLabel(trimmed, locale) else label
   }
 
   fun clear() {
     championIndex = null
     skinsCache.clear()
     skinNameCache.clear()
+    themeCache.clear()
   }
 
   private suspend fun localizeFirstEncounter(
     dto: LolSoundLineDto,
     label: String,
+    locale: String,
     spanish: Boolean,
   ): String {
     val withSkin = FIRST_ENCOUNTER_WITH_SKIN.matchEntire(label)
@@ -76,16 +85,18 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
       skinNum = withSkin.groupValues[2].toIntOrNull()
     } else {
       val plain = FIRST_ENCOUNTER_PLAIN.matchEntire(label)
-        ?: return if (spanish) translateEventLabel(label) else label
+        ?: return if (spanish) translateEventLabel(label, locale) else label
       championName = plain.groupValues[1].trim()
       skinNum = null
     }
 
+    val theme = if (spanish) resolveTheme(championName, locale) else null
+    if (theme != null) return "Primer encuentro $theme"
     val champion = resolveChampion(dto.referenceCode, championName)
     val skinName = resolveSkinName(champion, skinNum)
     val display = skinName ?: champion?.name
     if (display == null) {
-      return if (spanish) "Primer encuentro ${translateDescriptor(championName)}" else label
+      return if (spanish) "Primer encuentro ${translateDescriptor(championName, locale)}" else label
     }
     return if (spanish) "Primer encuentro $display" else "First Encounter $display"
   }
@@ -93,6 +104,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
   private suspend fun localizeKill(
     dto: LolSoundLineDto,
     label: String,
+    locale: String,
     spanish: Boolean,
   ): String {
     val withSkin = KILL_WITH_SKIN.matchEntire(label)
@@ -103,19 +115,21 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
       skinNum = withSkin.groupValues[2].toIntOrNull()
     } else {
       val plain = KILL_PLAIN.matchEntire(label)
-        ?: return if (spanish) translateEventLabel(label) else label
+        ?: return if (spanish) translateEventLabel(label, locale) else label
       championName = plain.groupValues[1].trim()
       skinNum = null
       if (isGenericKill(championName)) {
-        return if (spanish) translateEventLabel(label) else label
+        return if (spanish) translateEventLabel(label, locale) else label
       }
     }
 
+    val theme = if (spanish) resolveTheme(championName, locale) else null
+    if (theme != null) return "Baja a $theme"
     val champion = resolveChampion(dto.referenceCode, championName)
     val skinName = resolveSkinName(champion, skinNum)
     val display = skinName ?: champion?.name
     if (display == null) {
-      return if (spanish) "Baja a ${translateDescriptor(championName)}" else label
+      return if (spanish) "Baja a ${translateDescriptor(championName, locale)}" else label
     }
     return if (spanish) "Baja a $display" else "Kill $display"
   }
@@ -123,17 +137,19 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
   private suspend fun localizeMoveFirst(
     dto: LolSoundLineDto,
     label: String,
+    locale: String,
     spanish: Boolean,
   ): String {
     val match = MOVE_FIRST_REFERENCE.matchEntire(label)
-      ?: return if (spanish) translateEventLabel(label) else label
+      ?: return if (spanish) translateEventLabel(label, locale) else label
     val side = match.groupValues[1].trim().lowercase(Locale.ROOT)
     val championName = match.groupValues[2].trim()
     val skinNum = match.groupValues[3].toIntOrNull()
 
+    val theme = if (spanish) resolveTheme(championName, locale) else null
     val champion = resolveChampion(dto.referenceCode, championName)
     val skinName = resolveSkinName(champion, skinNum)
-    val display = skinName ?: champion?.name
+    val display = theme ?: skinName ?: champion?.name
 
     if (spanish) {
       val prefix =
@@ -142,7 +158,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
           "enemy" -> "Primer movimiento enemigo"
           else -> "Primer movimiento"
         }
-      return "$prefix ${display ?: translateDescriptor(championName)}"
+      return "$prefix ${display ?: translateDescriptor(championName, locale)}"
     }
 
     if (display == null) return label
@@ -158,6 +174,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
   private suspend fun localizeSkinReference(
     dto: LolSoundLineDto,
     label: String,
+    locale: String,
     spanish: Boolean,
     match: MatchResult,
     spanishPrefix: String,
@@ -170,9 +187,16 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     val skinName = resolveSkinName(champion, skinNum)
     val display = skinName ?: champion?.name
     if (display == null) {
-      return if (spanish) "$spanishPrefix ${translateDescriptor(championName)}" else label
+      return if (spanish) "$spanishPrefix ${translateDescriptor(championName, locale)}" else label
     }
     return if (spanish) "$spanishPrefix $display" else "$englishPrefix $display"
+  }
+
+  private fun localizeSoulTimerClass(match: MatchResult, spanish: Boolean, label: String): String {
+    if (!spanish) return label
+    val classKey = match.groupValues[1].trim().lowercase(Locale.ROOT)
+    val translated = CLASS_TRANSLATIONS[classKey] ?: match.groupValues[1].trim()
+    return "P temporizador de alma (mejora activa): $translated"
   }
 
   private fun isGenericKill(suffix: String): Boolean =
@@ -239,7 +263,7 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
       CAST_WORD.containsMatchIn(label)
   }
 
-  private fun translateEventLabel(label: String): String {
+  private suspend fun translateEventLabel(label: String, locale: String): String {
     val trimmed = label.trim()
     val key = trimmed.lowercase(Locale.ROOT)
     EXACT_EVENT_LABELS[key]?.let { return it }
@@ -261,42 +285,82 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
       return "Ataque crítico" + numberSuffix(match.groupValues[1])
     }
     PREFIXED_BASIC_ATTACK_CAST.matchEntire(trimmed)?.let { match ->
-      return "Ataque básico de ${match.groupValues[1].trim()}" + numberSuffix(match.groupValues[2])
+      return "Ataque básico de ${translateDescriptor(match.groupValues[1].trim(), locale)}" +
+        numberSuffix(match.groupValues[2])
     }
     PREFIXED_CRIT_ATTACK_CAST.matchEntire(trimmed)?.let { match ->
-      return "Ataque crítico de ${match.groupValues[1].trim()}" + numberSuffix(match.groupValues[2])
+      return "Ataque crítico de ${translateDescriptor(match.groupValues[1].trim(), locale)}" +
+        numberSuffix(match.groupValues[2])
     }
     KILL_COUNT.matchEntire(trimmed)?.let { match ->
       return "Baja n.º ${match.groupValues[1].toIntOrNull() ?: match.groupValues[1]}"
     }
 
     ATTACK_TARGET.matchEntire(trimmed)?.let {
-      return "Ataque a ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Ataque a ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     ASSIST_TARGET.matchEntire(trimmed)?.let {
-      return "Asistencia a ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Asistencia a ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     RECALL_TARGET.matchEntire(trimmed)?.let {
-      return "Retirada ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Retirada ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     RESPAWN_TARGET.matchEntire(trimmed)?.let {
-      return "Reaparición ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Reaparición ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     RECEIVE_TARGET.matchEntire(trimmed)?.let {
-      return "Recibir ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Recibir ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     USE_ITEM_TARGET.matchEntire(trimmed)?.let {
-      return "Usar objeto: ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Usar objeto: ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
     ANIM_TARGET.matchEntire(trimmed)?.let {
-      return "Animación: ${translateDescriptor(it.groupValues[1].trim())}"
+      return "Animación: ${translateDescriptor(it.groupValues[1].trim(), locale)}"
     }
 
     return label
   }
 
-  private fun translateDescriptor(value: String): String =
-    DESCRIPTOR_TRANSLATIONS[value.trim().lowercase(Locale.ROOT)] ?: value.trim()
+  private suspend fun translateDescriptor(value: String, locale: String): String {
+    resolveTheme(value, locale)?.let { return it }
+    return DESCRIPTOR_TRANSLATIONS[value.trim().lowercase(Locale.ROOT)] ?: value.trim()
+  }
+
+  private suspend fun resolveTheme(token: String, locale: String): String? {
+    val key = normalizeThemeKey(token)
+    if (key.isBlank()) return null
+    val translations = themeTranslations(locale)
+    translations[key]?.let { return it }
+    THEME_ALIASES[key]?.let { alias -> translations[alias]?.let { return it } }
+    if (key.length >= 5) {
+      val starts = translations.entries.filter { it.key.startsWith(key) }
+      val candidates =
+        if (starts.isNotEmpty()) starts
+        else translations.entries.filter { it.key.contains(key) }
+      candidates.minByOrNull { it.key.length }?.let { return it.value }
+    }
+    STATIC_THEME_TRANSLATIONS[key]?.let { return it }
+    THEME_ALIASES[key]?.let { alias -> STATIC_THEME_TRANSLATIONS[alias]?.let { return it } }
+    return null
+  }
+
+  private suspend fun themeTranslations(locale: String): Map<String, String> {
+    themeCache[locale]?.let { return it }
+    val normalized =
+      themeSource
+        .translations(locale)
+        .entries
+        .mapNotNull { (english, localized) ->
+          val key = normalizeThemeKey(english)
+          if (key.isBlank() || localized.isBlank()) null else key to localized
+        }
+        .toMap()
+    themeCache[locale] = normalized
+    return normalized
+  }
+
+  private fun normalizeThemeKey(value: String): String =
+    value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
 
   private fun numberSuffix(number: String): String =
     if (number.isBlank() || number == "1") "" else " $number"
@@ -358,6 +422,11 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
     val RECEIVE_TARGET = Regex("^receive\\s+(.+)$", RegexOption.IGNORE_CASE)
     val USE_ITEM_TARGET = Regex("^use item\\s+(.+)$", RegexOption.IGNORE_CASE)
     val ANIM_TARGET = Regex("^anim\\s+(.+)$", RegexOption.IGNORE_CASE)
+    val SOUL_TIMER_CLASS =
+      Regex(
+        "^P soul timer buffactivate\\s+(assassin|fighter|mage|marksman|support|tank)$",
+        RegexOption.IGNORE_CASE,
+      )
 
     val EXACT_EVENT_LABELS =
       mapOf(
@@ -421,6 +490,38 @@ class AudioLabelLocalizer @Inject constructor(private val source: ChampionAudioC
         "shield" to "escudo",
         "buff" to "mejora",
         "ward" to "centinela",
+      )
+
+    /** Variantes que lolsound usa y que no coinciden literalmente con el nombre de skinline. */
+    val THEME_ALIASES: Map<String, String> = mapOf("battleacademy" to "battleacademia")
+
+    /**
+     * Respaldo si no se pueden descargar los skinlines de Community Dragon. Las traducciones
+     * principales provienen de la misma fuente que las tarjetas de skin.
+     */
+    val STATIC_THEME_TRANSLATIONS: Map<String, String> =
+      mapOf(
+        "academy" to "Academia",
+        "battleacademia" to "Academia de Combate",
+        "arcade" to "Arcadia",
+        "arclight" to "Arco de Luz",
+        "arcticops" to "Operación Ártica",
+        "battleboss" to "Subjefes",
+        "battlecast" to "Blindaje Bélico",
+        "darkstar" to "Estrella Oscura",
+        "debonair" to "Galante",
+        "project" to "PROYECTO",
+        "starguardian" to "Guardianas Estelares",
+      )
+
+    val CLASS_TRANSLATIONS: Map<String, String> =
+      mapOf(
+        "assassin" to "Asesino",
+        "fighter" to "Luchador",
+        "mage" to "Mago",
+        "marksman" to "Tirador",
+        "support" to "Soporte",
+        "tank" to "Tanque",
       )
   }
 }
