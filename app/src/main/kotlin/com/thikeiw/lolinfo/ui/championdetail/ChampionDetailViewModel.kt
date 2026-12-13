@@ -41,22 +41,29 @@ constructor(
     championId
       .filterNotNull()
       .flatMapLatest { id ->
-        repository
-          .observeChampion(id)
-          .onEach { champion -> if (champion != null && champion.lore.isBlank()) fetchLore(champion.id) }
-          .combine(repository.observeSkins(id)) { champion, allSkins ->
-            ChampionDetailUiState(
-              champion = champion,
-              // La skin base (num 0) no se lista; su splash sirve de banner.
-              skins =
+        combine(
+          repository
+            .observeChampion(id)
+            .onEach { champion ->
+              if (champion != null && champion.lore.isBlank()) fetchLore(champion.id)
+            },
+          repository.observeSkins(id),
+          repository.observeCatalogLocalePending(),
+        ) { champion, allSkins, pending ->
+          ChampionDetailUiState(
+            champion = if (pending) null else champion,
+            // La skin base (num 0) no se lista; su splash sirve de banner.
+            skins =
+              if (pending) emptyList()
+              else
                 allSkins
                   .filterNot { it.isBase }
                   .map { it.copy(championName = champion?.name.orEmpty()) },
-              baseSplashUrl = allSkins.firstOrNull { it.isBase }?.splashUrl,
-              isLoading = false,
-              isNotFound = champion == null,
-            )
-          }
+            baseSplashUrl = if (pending) null else allSkins.firstOrNull { it.isBase }?.splashUrl,
+            isLoading = pending,
+            isNotFound = !pending && champion == null,
+          )
+        }
       }
       .stateIn(
         scope = viewModelScope,

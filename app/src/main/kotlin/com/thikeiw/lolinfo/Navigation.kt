@@ -12,6 +12,8 @@ import com.thikeiw.lolinfo.ui.skins.OwnedSkinsScreen
 @Composable
 fun MainNavigation() {
   val backStack = rememberNavBackStack(Champions)
+  // Evita que un doble toque rápido en las flechas de la UI vacíe la pila y cierre la app.
+  val popBackStack = { if (backStack.size > 1) backStack.removeLastOrNull() }
 
   NavDisplay(
     backStack = backStack,
@@ -28,14 +30,14 @@ fun MainNavigation() {
         entry<ChampionDetail> { key ->
           ChampionDetailScreen(
             championId = key.championId,
-            onBack = { backStack.removeLastOrNull() },
+            onBack = popBackStack,
           )
         }
         entry<FavoriteSkins> {
-          FavoriteSkinsScreen(onBack = { backStack.removeLastOrNull() })
+          FavoriteSkinsScreen(onBack = popBackStack)
         }
         entry<OwnedSkins> {
-          OwnedSkinsScreen(onBack = { backStack.removeLastOrNull() })
+          OwnedSkinsScreen(onBack = popBackStack)
         }
       },
   )

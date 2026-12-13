@@ -89,6 +89,8 @@ private class FakeStatsRepository(
 
   override fun observeLocale(): Flow<String> = flowOf("es_mx")
 
+  override fun observeCatalogLocalePending(): Flow<Boolean> = flowOf(false)
+
   override suspend fun setLocale(locale: String) {}
 
   override suspend fun englishSkinInfo(championId: String, skinNum: Int): EnglishSkinInfo? = null

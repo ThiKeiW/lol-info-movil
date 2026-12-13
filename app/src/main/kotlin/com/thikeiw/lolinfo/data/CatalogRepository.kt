@@ -61,6 +61,12 @@ interface CatalogRepository {
   /** Idioma elegido por el usuario para el contenido del catálogo. */
   fun observeLocale(): Flow<String>
 
+  /**
+   * `true` mientras el catálogo guardado pertenece a un idioma distinto del elegido (p. ej. justo
+   * después de cambiar idioma, antes de terminar de descargar el catálogo nuevo).
+   */
+  fun observeCatalogLocalePending(): Flow<Boolean>
+
   suspend fun setLocale(locale: String)
 
   /**
@@ -160,6 +166,11 @@ constructor(
   override fun observeCatalogVersion(): Flow<String?> = preferences.catalogVersion
 
   override fun observeLocale(): Flow<String> = preferences.catalogLocale
+
+  override fun observeCatalogLocalePending(): Flow<Boolean> =
+    combine(preferences.catalogLocale, preferences.catalogSyncedLocale) { locale, synced ->
+      synced != null && synced != locale
+    }
 
   override suspend fun setLocale(locale: String) = preferences.setLocale(locale)
 

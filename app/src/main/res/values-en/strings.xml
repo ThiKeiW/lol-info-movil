@@ -2,10 +2,10 @@
     <string name="app_name">LoL SkinScope</string>
 
     <string name="champions_title">Champions</string>
-    <string name="champions_subtitle">Patch %1$s ? %2$d champions</string>
+    <string name="champions_subtitle">Patch %1$s · %2$d champions</string>
     <string name="champions_not_synced">Catalog not synced</string>
     <string name="champions_search_hint">Search champion</string>
-    <string name="champions_loading">Syncing catalog?</string>
+    <string name="champions_loading">Syncing catalog…</string>
     <string name="champions_empty">No champions yet. Tap refresh to sync.</string>
     <string name="champions_no_results">No results for "%1$s"</string>
 
@@ -98,7 +98,7 @@
     <string name="audio_form_rising_star">Rising Star</string>
     <string name="audio_form_superstar">Superstar</string>
     <string name="audio_form_number">Form %1$s</string>
-    <string name="audio_loading">Loading audio?</string>
+    <string name="audio_loading">Loading audio…</string>
     <string name="audio_error">Could not load audio. Check your connection and try again.</string>
     <string name="audio_empty">No audio available for this champion.</string>
     <string name="audio_skin_fallback_note">No unique voice lines for this skin.</string>
@@ -122,7 +122,7 @@
     <string name="account_continue_guest">Continue as guest</string>
     <string name="account_sync_now">Sync now</string>
     <string name="account_sync_idle">Not synced</string>
-    <string name="account_sync_syncing">Syncing?</string>
+    <string name="account_sync_syncing">Syncing…</string>
     <string name="account_sync_success">Last sync: %1$s</string>
     <string name="account_sync_error">Sync error: %1$s</string>
     <string name="account_google_not_configured">Google Web Client ID is not configured (google.webClientId in gradle.properties).</string>

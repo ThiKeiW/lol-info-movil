@@ -8,6 +8,8 @@ import com.thikeiw.lolinfo.domain.model.Champion
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,29 +36,38 @@ class ChampionsViewModel @Inject constructor(private val repository: CatalogRepo
   private val isRefreshing = MutableStateFlow(false)
   private val errorMessage = MutableStateFlow<String?>(null)
 
+  private val catalogMeta =
+    combine(
+      repository.observeCatalogVersion(),
+      repository.observeCatalogLocalePending(),
+    ) { version, pending -> version to pending }
+
   val uiState: StateFlow<ChampionsUiState> =
     combine(
         repository.observeChampions(),
         query,
         isRefreshing,
         errorMessage,
-        repository.observeCatalogVersion(),
-      ) { champions, currentQuery, refreshing, error, version ->
+        catalogMeta,
+      ) { champions, currentQuery, refreshing, error, meta ->
+        val (version, pending) = meta
+        // Mientras el catálogo está en otro idioma no se muestra: evita nombres en el idioma viejo.
+        val visible = if (pending) emptyList() else champions
         val filtered =
-          if (currentQuery.isBlank()) champions
+          if (currentQuery.isBlank()) visible
           else
-            champions.filter {
+            visible.filter {
               it.name.contains(currentQuery, ignoreCase = true) ||
                 it.id.contains(currentQuery, ignoreCase = true)
             }
 
         ChampionsUiState(
           champions = filtered,
-          totalChampions = champions.size,
+          totalChampions = visible.size,
           query = currentQuery,
-          version = version,
+          version = if (pending) null else version,
           isRefreshing = refreshing,
-          isLoading = champions.isEmpty() && refreshing,
+          isLoading = (pending && error == null) || (visible.isEmpty() && refreshing),
           errorMessage = error,
         )
       }
@@ -80,12 +91,15 @@ class ChampionsViewModel @Inject constructor(private val repository: CatalogRepo
         initialValue = CatalogLocales.ES_MX,
       )
 
-  /** Cambia el idioma del catálogo (la UI se aplica en ChampionsScreen con recreación). */
+  /**
+   * Cambia el idioma del catálogo. No espera a la descarga: la pantalla se recrea de inmediato y
+   * la sincronización sigue en [viewModelScope] (sobrevive a la recreación).
+   */
   suspend fun tryChangeLocale(newLocale: String): Boolean {
     val current = repository.observeLocale().first()
     if (current == newLocale) return false
     repository.setLocale(newLocale)
-    repository.refresh(force = true)
+    refresh(force = true)
     return true
   }
 
@@ -93,20 +107,27 @@ class ChampionsViewModel @Inject constructor(private val repository: CatalogRepo
     query.value = value
   }
 
-  fun refresh(force: Boolean = true) {
-    if (isRefreshing.value) return
+  private var refreshJob: Job? = null
 
-    viewModelScope.launch {
-      isRefreshing.value = true
-      errorMessage.value = null
-      try {
-        repository.refresh(force).onFailure { errorMessage.value = it.toUserMessage() }
-      } catch (cancellation: CancellationException) {
-        throw cancellation
-      } finally {
-        isRefreshing.value = false
-      }
+  fun refresh(force: Boolean = true) {
+    if (refreshJob?.isActive == true) {
+      if (!force) return
+      refreshJob?.cancel()
     }
+
+    refreshJob =
+      viewModelScope.launch(start = CoroutineStart.LAZY) {
+        isRefreshing.value = true
+        errorMessage.value = null
+        try {
+          repository.refresh(force).onFailure { errorMessage.value = it.toUserMessage() }
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } finally {
+          if (refreshJob === coroutineContext[Job]) isRefreshing.value = false
+        }
+      }
+    refreshJob?.start()
   }
 }
 

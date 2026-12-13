@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -73,6 +74,13 @@ internal fun StatsContent(uiState: StatsUiState) {
       )
     }
   ) { innerPadding ->
+    if (uiState.isLoading) {
+      Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator()
+      }
+      return@Scaffold
+    }
+
     if (!uiState.hasCatalog) {
       StatsEmptyState(modifier = Modifier.padding(innerPadding).fillMaxSize())
       return@Scaffold

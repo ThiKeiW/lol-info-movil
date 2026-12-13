@@ -13,15 +13,21 @@ import kotlinx.coroutines.flow.stateIn
 data class StatsUiState(
   val stats: CollectionStats = CollectionStats(),
   val hasCatalog: Boolean = false,
+  val isLoading: Boolean = false,
 )
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(repository: CatalogRepository) : ViewModel() {
   val uiState: StateFlow<StatsUiState> =
-    combine(repository.observeAllSkins(), repository.observeChampions()) { skins, champions ->
+    combine(
+        repository.observeAllSkins(),
+        repository.observeChampions(),
+        repository.observeCatalogLocalePending(),
+      ) { skins, champions, pending ->
         StatsUiState(
-          stats = computeCollectionStats(skins, champions),
-          hasCatalog = skins.isNotEmpty() || champions.isNotEmpty(),
+          stats = if (pending) CollectionStats() else computeCollectionStats(skins, champions),
+          hasCatalog = !pending && (skins.isNotEmpty() || champions.isNotEmpty()),
+          isLoading = pending,
         )
       }
       .stateIn(

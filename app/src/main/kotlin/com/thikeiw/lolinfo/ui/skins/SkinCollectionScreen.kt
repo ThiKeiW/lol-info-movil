@@ -97,20 +97,24 @@ abstract class SkinCollectionViewModelBase(
   private val legacyOnly = MutableStateFlow(false)
 
   val uiState: StateFlow<SkinCollectionUiState> =
-    combine(repository.observeAllSkins(), query, selectedRarities, legacyOnly) {
-      allSkins,
-      currentQuery,
-      rarities,
-      legacy ->
+    combine(
+      repository.observeAllSkins(),
+      query,
+      selectedRarities,
+      legacyOnly,
+      repository.observeCatalogLocalePending(),
+    ) { allSkins, currentQuery, rarities, legacy, pending ->
+      // Mientras el catálogo pertenece a otro idioma se oculta: evita nombres en el idioma viejo.
       val marked =
-        if (onlyFavorites) allSkins.filter { it.isFavorite } else allSkins.filter { it.isOwned }
+        if (pending) emptyList()
+        else if (onlyFavorites) allSkins.filter { it.isFavorite } else allSkins.filter { it.isOwned }
       SkinCollectionUiState(
         skins = applySkinFilters(marked, currentQuery, rarities, legacy),
         totalSkins = marked.size,
         query = currentQuery,
         selectedRarities = rarities,
         legacyOnly = legacy,
-        isLoading = false,
+        isLoading = pending,
       )
     }
     .stateIn(
