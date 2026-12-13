@@ -18,8 +18,8 @@ android {
     applicationId = "com.thikeiw.lolinfo"
     minSdk = 26
     targetSdk = 37
-    versionCode = 3
-    versionName = "0.2.1"
+    versionCode = 4
+    versionName = "0.2.2"
 
     buildConfigField("String", "DD_URL", "\"https://ddragon.leagueoflegends.com/\"")
     buildConfigField("String", "CDRAGON_URL", "\"https://raw.communitydragon.org/\"")
